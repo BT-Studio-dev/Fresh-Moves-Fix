@@ -1832,22 +1832,6 @@ write("index.html", page({
   </div>
 </div>
 
-<div class="home-world-npc" id="home-world-npc">
-  <button class="home-world-steve" id="home-world-steve" type="button" aria-label="Say hello to Steve" disabled>
-      <svg viewBox="0 0 64 116" width="112" height="203" aria-hidden="true" shape-rendering="crispEdges">
-        <path fill="#343071" d="M20 68h12v33H20zM32 68h12v33H32z"/><path fill="#252a39" d="M20 99h12v8H20zM32 99h12v8H32z"/>
-        <path fill="#00a7a4" d="M20 40h24v32H20z"/><path fill="#078883" d="M20 62h24v10H20z"/>
-        <path fill="#087b78" d="M12 41h8v13h-8z"/><path fill="#ac795a" d="M12 54h8v29h-8z"/><path fill="#875d44" d="M12 78h8v5h-8z"/>
-        <g class="steve-wave-arm"><path fill="#087b78" d="M44 41h8v13h-8z"/><path fill="#ac795a" d="M44 54h8v29h-8z"/><path fill="#875d44" d="M44 78h8v5h-8z"/></g>
-        <path fill="#ac795a" d="M20 11h24v30H20z"/><path fill="#5a3523" d="M20 10h24v8H20zM20 18h3v7h-3zM41 18h3v7h-3z"/>
-        <path fill="#f1e8dd" d="M23 25h7v5h-7zM34 25h7v5h-7z"/><path fill="#3d4185" d="M27 25h3v5h-3zM34 25h3v5h-3z"/>
-        <path fill="#805238" d="M29 30h6v4h-6z"/><path fill="#583722" d="M26 34h12v5H26z"/>
-      </svg>
-    </button>
-  <p class="home-world-greeting" id="home-world-greeting" role="status" aria-live="polite"></p>
-</div>
-
-
 <div class="owner-profiles" aria-label="Owner profiles">
   <aside class="owner-profile" aria-label="lie_kg owner profile">
     <img id="owner-fallback" class="owner-profile-image" src="lie-kg-profile.png?v=${ver("lie-kg-profile.png")}" alt="Custom Minecraft skin for lie_kg" width="160" height="320">

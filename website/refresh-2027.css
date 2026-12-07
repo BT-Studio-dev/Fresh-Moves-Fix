@@ -276,26 +276,9 @@ header.top button.snd-more { width: 100%; background: var(--fmf-popup-control, v
 .home-world-moon::after { content: ""; position: absolute; left: 24%; top: 27%; width: 16%; height: 12%; background: #c1ccdc; box-shadow: 21px 16px #c1ccdc, 4px 29px #c1ccdc; }
 .home-world-sky[data-world-time="night"] .home-world-sun { display: none; }
 .home-world-sky[data-world-time="night"] .home-world-moon { display: block; }
-/* Steve stands directly on the background between sections, with no scene card. */
-.home-world-npc { position: relative; width: 76px; height: 138px; margin: 4px 0; }
-.home-world-steve { display: block; width: 100%; height: 100%; padding: 0; border: 0; border-radius: 8px; background: transparent; cursor: pointer; }
-.home-world-steve svg { display: block; width: 100%; height: 100%; filter: drop-shadow(0 5px 2px rgba(0,0,0,.3)); }
-.home-world-steve:hover { filter: brightness(1.1); }
-.home-world-steve:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
-.home-world-steve:disabled { cursor: default; }
-.steve-wave-arm { transform-origin: 48px 43px; }
-.home-world-steve.is-waving .steve-wave-arm { animation: home-steve-wave 1.2s ease-in-out; }
-@keyframes home-steve-wave { 0%, 100% { transform: rotate(0deg); } 25%, 65% { transform: rotate(-145deg); } 45%, 85% { transform: rotate(-110deg); } }
-.home-world-greeting { position: absolute; left: 64px; bottom: 70%; width: max-content; max-width: min(240px, calc(100vw - 85px)); margin: 0; padding: 8px 12px; border-radius: 8px; background: #102b26; color: #fff; font-weight: 700; line-height: 1.35; }
-.home-world-greeting:empty { display: none; }
 .home-world-credit { color: var(--muted); font-size: .82rem; }
 .home-world-credit a { text-decoration: underline; text-underline-offset: 2px; }
-html[data-background="off"] :is(.home-world-npc, .home-world-background, .home-world-sky) { display: none; }
-[data-theme="minecraft"] :is(.home-world-steve, .home-world-greeting) { border-radius: 3px; }
+html[data-background="off"] :is(.home-world-background, .home-world-sky) { display: none; }
 @media (max-width: 560px) {
-  .home-world-npc { width: 56px; height: 102px; }
-  .home-world-greeting { left: 48px; max-width: calc(100vw - 65px); font-size: .85rem; }
   .home-world-sky { height: 65px; }
 }
-@media (prefers-reduced-motion: reduce) { .home-world-steve.is-waving .steve-wave-arm { animation: none; transform: rotate(-135deg); } }
-body.fmf-motion-off .home-world-steve.is-waving .steve-wave-arm { animation: none; transform: rotate(-135deg); }
