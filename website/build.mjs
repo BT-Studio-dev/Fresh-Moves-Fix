@@ -1693,8 +1693,10 @@ write("creations/index.html", page({
   <a class="project-card" data-project-card="animation" href="../animation/">${projectIllustration("animation")}<h2>Minecraft Animation</h2><p>Arrange movements and save an animation as a video.</p><span class="project-link-label">Open animation tool ${ICON.right}</span></a>
 </div>
 <section class="project-mods" aria-labelledby="project-mods-title">
-  <h2 id="project-mods-title">Minecraft mods</h2>
-  <p>Explore our experimental mod and tools for Glowing Eyes and Reactions, which are separate projects by their original creators.</p>
+  <header class="project-mods-heading">
+    <div class="project-mods-heading-title"><span class="project-mods-heading-icon" aria-hidden="true">${ICON.box}</span><h2 id="project-mods-title">Minecraft mods</h2></div>
+    <p>Explore our experimental mod and tools for Glowing Eyes and Reactions, which are separate projects by their original creators.</p>
+  </header>
   <div class="projects-grid" id="project-mods-grid">
     <a class="project-card" data-project-card="minecraft-skins" href="../minecraft-skins/">${projectIronIcon("skins")}<h2>Minecraft Skins</h2><p>An experimental, separate client-only Fabric mod for local skins.</p><span class="project-link-label">Alpha downloads ${ICON.right}</span></a>
     <a class="project-card" data-project-card="editor" href="../glowingeyes/">${projectIronIcon("glow")}<h2>Glowing Eyes</h2><p>Official mod downloads and unofficial experimental builds. Minecraft testing is still needed.</p><span class="project-link-label">See mod downloads ${ICON.right}</span></a>

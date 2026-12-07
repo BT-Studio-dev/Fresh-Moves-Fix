@@ -99,9 +99,21 @@ a.card:focus-visible, a.tool:focus-visible, a.project-card:focus-visible, .versi
 #project-visibility-status { margin: 0 0 14px; }
 #project-visibility-status:empty { display: none; }
 .projects-grid .project-card[hidden] { display: none !important; }
-.project-mods { margin-top: 36px; }
-.project-mods > h2 { margin: 0 0 8px; }
-.project-mods > p { margin: 0 0 18px; color: var(--muted); }
+.project-mods { margin-top: 36px; padding-top: 0; border-top: 0; }
+.project-mods-heading {
+  position: relative; overflow: hidden; margin-bottom: 18px; padding: 22px 24px;
+  border: 1px solid var(--edition-border); border-radius: 16px;
+  background: linear-gradient(120deg, var(--edition-surface), var(--panel) 72%);
+  box-shadow: var(--edition-shadow);
+}
+.project-mods-heading::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 5px; background: var(--accent); }
+.project-mods-heading-title { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.project-mods-heading-title h2 { margin: 0; color: var(--text); line-height: 1.25; }
+.project-mods-heading-icon { display: grid; place-items: center; flex: none; width: 38px; height: 38px; color: var(--accent); border: 1px solid var(--edition-border); border-radius: 10px; background: color-mix(in srgb, var(--accent) 10%, var(--panel)); }
+.project-mods-heading-icon .ic { width: 21px; height: 21px; }
+.project-mods-heading p { margin: 12px 0 0; max-width: 85ch; color: var(--muted); line-height: 1.6; }
+[data-theme="minecraft"] :is(.project-mods-heading, .project-mods-heading-icon) { border-radius: 3px; }
+@media (max-width: 480px) { .project-mods-heading { padding: 18px; } }
 .project-iron-icon { display: block; width: 84px; height: 84px; flex: none; }
 [data-theme="minecraft"] .project-visibility-controls { border-radius: 3px; }
 @media (max-width: 560px) { .project-visibility-controls { align-items: flex-start; flex-direction: column; } }
