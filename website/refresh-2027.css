@@ -174,3 +174,77 @@ header.top button.snd-more { width: 100%; background: var(--fmf-popup-control, v
 .glow-checksums-content p { margin: 8px 0; }
 .glow-checksums-content code { display: inline-block; max-width: 100%; overflow-wrap: anywhere; word-break: break-all; }
 [data-theme="minecraft"] :is(.glow-downloads #glow-versions-status, .glow-downloads #glow-build-info, .glow-help-card, .glow-checksums, .glow-checksums summary:focus-visible) { border-radius: 3px; }
+
+/* Homepage hero and Projects introduction: a shared block-inspired frame. */
+.home-hero, .projects-heading {
+  position: relative;
+  border: 1px solid var(--edition-border);
+  border-radius: 20px;
+  background: linear-gradient(120deg, var(--edition-surface), var(--panel) 72%);
+  box-shadow: var(--edition-shadow);
+}
+.home-hero {
+  grid-template-columns: minmax(0, 1fr) minmax(200px, 280px);
+  gap: clamp(28px, 5vw, 70px);
+  padding: clamp(28px, 5vw, 64px);
+}
+.home-hero::before { width: 5px; }
+.home-hero .txt { grid-column: 1; grid-row: 1; }
+.home-hero .hero-art {
+  grid-column: 2; grid-row: 1;
+  position: relative; isolation: isolate;
+  padding: 22px;
+  border: 1px solid var(--edition-border);
+  border-radius: 18px;
+  background: linear-gradient(145deg, color-mix(in srgb, var(--accent) 14%, var(--panel)), var(--panel) 75%);
+}
+.home-hero .hero-art::before, .home-hero .hero-art::after {
+  content: ""; position: absolute; z-index: -1; width: 18px; height: 18px;
+  background: color-mix(in srgb, var(--accent) 45%, transparent);
+}
+.home-hero .hero-art::before { top: 12px; right: 12px; }
+.home-hero .hero-art::after { bottom: 12px; left: 12px; width: 9px; height: 9px; }
+.home-hero .hero-art img { width: 100%; max-width: 220px; border: 1px solid var(--edition-border); }
+.home-hero .hero-art-caption { color: var(--muted); }
+.home-hero .hero-kicker, .projects-heading-label {
+  background: color-mix(in srgb, var(--accent) 10%, var(--panel));
+  border-color: var(--edition-border);
+}
+.home-hero h1.mc-title { margin: 20px 0; }
+.home-hero .hero-actions { margin-bottom: 20px; }
+.projects-heading {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 24px; overflow: hidden; text-align: left;
+  padding: clamp(28px, 4.5vw, 56px);
+}
+.projects-heading::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 5px; background: var(--accent); }
+.projects-heading-copy { position: relative; min-width: 0; }
+.projects-heading h1 { letter-spacing: -.035em; }
+.projects-heading p { max-width: 50ch; line-height: 1.6; }
+.projects-heading-art {
+  position: relative; display: grid; place-items: center; flex: 0 0 150px;
+  width: 150px; height: 150px; border: 1px solid var(--edition-border); border-radius: 18px;
+  background: linear-gradient(145deg, color-mix(in srgb, var(--accent) 15%, var(--panel)), var(--panel));
+}
+.projects-heading-art-icon { display: grid; place-items: center; width: 76px; height: 76px; color: var(--accent); border: 1px solid var(--edition-border); background: var(--panel); border-radius: 12px; }
+.projects-heading-art-icon .ic { width: 38px; height: 38px; }
+.projects-heading-pixel { position: absolute; width: 12px; height: 12px; background: color-mix(in srgb, var(--accent) 50%, transparent); }
+.projects-heading-pixel.pixel-one { top: 16px; right: 16px; }
+.projects-heading-pixel.pixel-two { bottom: 17px; left: 17px; width: 8px; height: 8px; }
+.projects-heading-pixel.pixel-three { bottom: 28px; right: 22px; width: 6px; height: 6px; }
+[data-theme="minecraft"] :is(.home-hero, .home-hero .hero-art, .projects-heading, .projects-heading-art, .projects-heading-art-icon) { border-radius: 3px; }
+@media (max-width: 760px) {
+  .home-hero { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+  .home-hero .txt { grid-column: 1; grid-row: 2; }
+  .home-hero .hero-art { grid-column: 1; grid-row: 1; justify-self: start; align-items: center; padding: 12px; }
+  .home-hero .hero-art img { width: 110px; }
+  .home-hero .hero-art::before { width: 10px; height: 10px; top: 6px; right: 6px; }
+  .home-hero .hero-art::after { width: 6px; height: 6px; bottom: 6px; left: 6px; }
+  .projects-heading-art { flex-basis: 112px; width: 112px; height: 112px; }
+  .projects-heading-art-icon { width: 58px; height: 58px; }
+  .projects-heading-art-icon .ic { width: 30px; height: 30px; }
+}
+@media (max-width: 480px) {
+  .home-hero, .projects-heading { padding: 24px; }
+  .projects-heading-art { display: none; }
+}

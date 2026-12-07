@@ -1676,7 +1676,7 @@ write("creations/index.html", page({
   title: "Projects - Fresh Moves Fix", active: "creations", depth: 1,
   description: "Explore Fresh Moves Fix projects and creative tools.",
   body: `<div class="wrap projects-page">
-<header class="projects-heading"><span class="projects-heading-label">${ICON.box} FRESH MOVES FIX</span><h1>Projects</h1><p>Explore our projects and creative tools for Minecraft.</p></header>
+<header class="projects-heading"><div class="projects-heading-copy"><span class="projects-heading-label">${ICON.box} FRESH MOVES FIX</span><h1>Projects</h1><p>Explore our projects and creative tools for Minecraft.</p></div><div class="projects-heading-art" aria-hidden="true"><span class="projects-heading-art-icon">${ICON.box}</span><span class="projects-heading-pixel pixel-one"></span><span class="projects-heading-pixel pixel-two"></span><span class="projects-heading-pixel pixel-three"></span></div></header>
 <p id="project-lock-status" role="status" aria-live="polite"></p>
 <div class="project-visibility-controls" id="project-visibility-controls" hidden>
   <label for="show-locked-projects"><input type="checkbox" id="show-locked-projects" aria-controls="projects-grid project-mods-grid" checked> <span>Show locked projects</span></label>
