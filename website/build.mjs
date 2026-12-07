@@ -280,9 +280,6 @@ fs.writeFileSync(path.join(out, "tableau.json"), JSON.stringify({
   layout: { logo: SITE + "tile-logo.png", color: "#17362a", show_title: true },
 }));
 for (const f of ["icon-skin.png", "icon-title.png", "icon-alex.png", "icon-dummy.png", "icon-dummy2.png", "icon-anim.png", "icon-model.png", "icon-paint.png", "icon-painted.png", "icon-painter-dummy.png", "icon-paint-pixel.svg", "icon-model-pixel.svg", "icon-anim-pixel.svg", "icon-cape-project-pixel.svg", "icon-lock-project-pixel.svg"]) fs.copyFileSync(path.join(here, f), path.join(out, f));
-// Illustrated project images are website assets; mod-card iron badges remain unchanged.
-fs.mkdirSync(path.join(out, "images/projects"), { recursive: true });
-for (const name of ["pack", "paint", "editor", "pfp", "creator", "title", "animation"]) fs.copyFileSync(path.join(here, "images/projects", `${name}.webp`), path.join(out, "images/projects", `${name}.webp`));
 fs.copyFileSync(path.join(here, "style.css"), path.join(out, "style.css"));
 for (const f of ["night-stars.svg", "night-clouds.svg", "night-moon.svg", "owner-profile.png", "owner-skin.png", "lie-kg-skin.png", "lie-kg-profile.png", "emf-icon.png", "etf-icon.png"]) fs.copyFileSync(path.join(here, f), path.join(out, f));
 fs.copyFileSync(path.join(here, "refresh-2026.css"), path.join(out, "refresh-2026.css"));
@@ -1658,19 +1655,22 @@ write("just-expressions-editor/index.html", page({
 }));
 
 // ---------- projects ----------
-// Pixel-inspired iron badges remain on the Minecraft mods cards.
+// Pixel-inspired iron badges are decorative; the adjacent card title names the project.
 const projectGlyphs = {
+  // Layered, offset pixel shapes give this eye an isometric, iron-like depth.
+  pack: '<g data-eye-3d="true" stroke="none"><path fill="#405b59" d="M15 22l6-6 7-3h14l8 4 5 6v5l-5 6-8 4H27l-7-3-5-5z"/><path fill="#9aafac" d="M12 24l6-6 7-3h14l8 4 5 6-5 2-5-5-7-3H23l-6 3-3 4z"/><path fill="#5c7774" d="M52 25l3-3v6l-5 6-8 4-3-3 8-4z"/><path fill="#dbe8e5" d="M10 27l7-7 7-3h14l8 4 5 6-5 6-8 4H24l-7-3z"/><path fill="#b4c9c3" d="M17 32l7 2h14l8-3 5-4-5 6-8 4H24z"/><path fill="#326e5b" d="M27 21h9v11h-9z"/><path fill="#1b3833" d="M30 22h6v9h-6z"/><path fill="#c8fff0" d="M28 22h3v3h-3z"/></g>',
+  paint: '<path d="M39 11l7 7-15 15-7-7zM24 26l7 7-5 5h-7v-7z"/><path d="M18 34l-3 5h9"/>',
+  editor: '<path d="M13 26h3v-4h5v-3h22v3h5v4h3v3h-3v4h-5v3H21v-3h-5v-4h-3z"/><path d="M28 22h8v10h-8zM10 18v-5h5m34 5v-5h-5"/>',
+  pfp: '<path d="M17 13h30v26H17zM22 36v-3h4v-3h12v3h4v3M27 20h10v8H27z"/>',
+  creator: '<path d="M14 16h36v22H14zM19 21h26v12H19zM28 24l7 3-7 3z"/><path d="M21 12h4m5 0h4m5 0h4"/>',
+  title: '<path d="M17 15h30v7H36v17h-8V22H17z"/>',
+  animation: '<path d="M14 14h36v25H14zM18 18h5v4h-5zm23 0h5v4h-5zm-23 13h5v4h-5zm23 0h5v4h-5zM28 21l10 6-10 6z"/>',
   skins: '<path d="M23 14l-8 5 4 8 4-2v14h18V25l4 2 4-8-8-5-5 4h-8zM28 14v4h8v-4"/>',
   glow: '<path d="M13 26h3v-4h5v-3h22v3h5v4h3v3h-3v4h-5v3H21v-3h-5v-4h-3zM28 22h8v10h-8z"/><path d="M14 11v5m-3-2h6m30-3v5m-3-2h6"/>',
   reactions: '<path d="M17 15h30v24H17zM22 23h5v4h-5zm15 0h5v4h-5zM24 32h4v3h8v-3h4"/><path d="M21 11h6m10 0h6"/>',
 };
 function projectIronIcon(name) {
   return `<svg class="project-iron-icon" data-project-icon="${name}" viewBox="0 0 64 64" width="84" height="84" aria-hidden="true" focusable="false" shape-rendering="crispEdges"><rect x="1" y="1" width="62" height="62" rx="6" fill="#172722" stroke="#4c6a5d" stroke-width="2"/><path fill="#31443e" d="M5 50h54v8H5z"/><g fill="none" stroke="#d4e4df" stroke-width="2.5" stroke-linecap="square" stroke-linejoin="miter">${projectGlyphs[name]}</g><path fill="#1b292b" d="M13 45h38l5 5-2 6H10l-2-6z"/><path fill="#71858a" d="M12 49h40l-2 5H10z"/><path fill="#d6e4e3" d="M15 46h34l3 3H12z"/><path fill="#83e0ae" d="M18 46h8v2h-8z"/></svg>`;
-}
-// Decorative illustrations have empty alt text because the adjacent heading names each project.
-function projectIllustration(name) {
-  const asset = `images/projects/${name}.webp`;
-  return `<img class="project-illustration" data-project-image="${name}" src="../${asset}?v=${ver(asset)}" alt="" width="96" height="96">`;
 }
 write("creations/index.html", page({
   title: "Projects - Fresh Moves Fix", active: "creations", depth: 1,
@@ -1684,13 +1684,13 @@ write("creations/index.html", page({
 </div>
 <p id="project-visibility-status" role="status" aria-live="polite"></p>
 <div class="projects-grid" id="projects-grid">
-  <a class="project-card" data-project-card="pack" href="../#download">${projectIllustration("pack")}<h2>Fresh Moves Fix</h2><p>Player animations and animated eyes for Minecraft Java.</p><span class="project-link-label">View downloads ${ICON.right}</span></a>
-  <a class="project-card" data-project-card="paint" href="../paint/">${projectIllustration("paint")}<h2>Skin Painter 3D</h2><p>Paint a skin pixel by pixel in your browser.</p><span class="project-link-label">Open painter ${ICON.right}</span></a>
-  <a class="project-card" data-project-card="editor" href="../editor/">${projectIllustration("editor")}<h2>Skin eye editor</h2><p>Add animated eye markers to your skin.</p><span class="project-link-label">Open editor ${ICON.right}</span></a>
-  <a class="project-card" data-project-card="pfp" href="../pfp/">${projectIllustration("pfp")}<h2>Minecraft PFP Maker</h2><p>Create a 3D profile picture from your skin.</p><span class="project-link-label">Open PFP maker ${ICON.right}</span></a>
-  <a class="project-card" data-project-card="creator" href="../creator/">${projectIllustration("creator")}<h2>Minecraft Creator Studio</h2><p>Make a channel banner and explore creator tools.</p><span class="project-link-label">Open creator studio ${ICON.right}</span></a>
-  <a class="project-card" data-project-card="title" href="../title/">${projectIllustration("title")}<h2>Minecraft Title</h2><p>Make and download a block-letter title picture.</p><span class="project-link-label">Open title maker ${ICON.right}</span></a>
-  <a class="project-card" data-project-card="animation" href="../animation/">${projectIllustration("animation")}<h2>Minecraft Animation</h2><p>Arrange movements and save an animation as a video.</p><span class="project-link-label">Open animation tool ${ICON.right}</span></a>
+  <a class="project-card" data-project-card="pack" href="../#download">${projectIronIcon("pack")}<h2>Fresh Moves Fix</h2><p>Player animations and animated eyes for Minecraft Java.</p><span class="project-link-label">View downloads ${ICON.right}</span></a>
+  <a class="project-card" data-project-card="paint" href="../paint/">${projectIronIcon("paint")}<h2>Skin Painter 3D</h2><p>Paint a skin pixel by pixel in your browser.</p><span class="project-link-label">Open painter ${ICON.right}</span></a>
+  <a class="project-card" data-project-card="editor" href="../editor/">${projectIronIcon("editor")}<h2>Skin eye editor</h2><p>Add animated eye markers to your skin.</p><span class="project-link-label">Open editor ${ICON.right}</span></a>
+  <a class="project-card" data-project-card="pfp" href="../pfp/">${projectIronIcon("pfp")}<h2>Minecraft PFP Maker</h2><p>Create a 3D profile picture from your skin.</p><span class="project-link-label">Open PFP maker ${ICON.right}</span></a>
+  <a class="project-card" data-project-card="creator" href="../creator/">${projectIronIcon("creator")}<h2>Minecraft Creator Studio</h2><p>Make a channel banner and explore creator tools.</p><span class="project-link-label">Open creator studio ${ICON.right}</span></a>
+  <a class="project-card" data-project-card="title" href="../title/">${projectIronIcon("title")}<h2>Minecraft Title</h2><p>Make and download a block-letter title picture.</p><span class="project-link-label">Open title maker ${ICON.right}</span></a>
+  <a class="project-card" data-project-card="animation" href="../animation/">${projectIronIcon("animation")}<h2>Minecraft Animation</h2><p>Arrange movements and save an animation as a video.</p><span class="project-link-label">Open animation tool ${ICON.right}</span></a>
 </div>
 <section class="project-mods" aria-labelledby="project-mods-title">
   <header class="project-mods-heading">

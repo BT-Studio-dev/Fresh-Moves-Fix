@@ -260,10 +260,3 @@ header.top button.snd-more { width: 100%; background: var(--fmf-popup-control, v
   .home-hero, .projects-heading { padding: 24px; }
   .projects-heading-art { display: none; }
 }
-
-/* Illustrated artwork is scoped to the main Projects cards; mod badges stay iron. */
-#projects-grid .project-card img.project-illustration {
-  width: 96px; height: 96px; flex: none; object-fit: cover;
-  image-rendering: auto; border: 1px solid var(--edition-border); border-radius: 12px;
-}
-[data-theme="minecraft"] #projects-grid .project-card img.project-illustration { border-radius: 3px; }
