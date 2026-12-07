@@ -281,6 +281,7 @@ fs.writeFileSync(path.join(out, "tableau.json"), JSON.stringify({
 }));
 for (const f of ["icon-skin.png", "icon-title.png", "icon-alex.png", "icon-dummy.png", "icon-dummy2.png", "icon-anim.png", "icon-model.png", "icon-paint.png", "icon-painted.png", "icon-painter-dummy.png", "icon-paint-pixel.svg", "icon-model-pixel.svg", "icon-anim-pixel.svg", "icon-cape-project-pixel.svg", "icon-lock-project-pixel.svg"]) fs.copyFileSync(path.join(here, f), path.join(out, f));
 fs.copyFileSync(path.join(here, "style.css"), path.join(out, "style.css"));
+for (const f of ["home-world-terrain.svg", "home-world.js"]) fs.copyFileSync(path.join(here, f), path.join(out, f));
 for (const f of ["night-stars.svg", "night-clouds.svg", "night-moon.svg", "owner-profile.png", "owner-skin.png", "lie-kg-skin.png", "lie-kg-profile.png", "emf-icon.png", "etf-icon.png"]) fs.copyFileSync(path.join(here, f), path.join(out, f));
 fs.copyFileSync(path.join(here, "refresh-2026.css"), path.join(out, "refresh-2026.css"));
 fs.copyFileSync(path.join(here, "refresh-2027.css"), path.join(out, "refresh-2027.css"));
@@ -1813,6 +1814,7 @@ write("index.html", page({
   active: "home",
   description: "A fork of the Fresh Moves resource pack: smoother player animations and animated eyes, with builds for Minecraft 1.20 to 26.3.",
   body: `<main id="main" class="wrap home-page">
+<div class="home-world-background" id="home-world-background" data-world-time="day" aria-hidden="true"></div>
 <div class="hero home-hero">
   <div class="hero-art"><img src="pack.png" alt="Fresh Moves Fix pack icon" width="180" height="180"><span class="hero-art-caption">JAVA EDITION</span></div>
   <div class="txt">
@@ -1828,7 +1830,26 @@ write("index.html", page({
   </div>
 </div>
 
-
+<section class="home-world" id="home-world" data-world-time="day" aria-labelledby="home-world-title">
+  <div class="home-world-stage">
+    <div class="home-world-sun" aria-hidden="true"></div><div class="home-world-moon" aria-hidden="true"></div>
+    <div class="home-world-terrain" aria-hidden="true"></div>
+    <div class="home-world-intro"><span>MINECRAFT WORLD</span><h2 id="home-world-title">Say hello to Steve</h2><p>Click Steve for a friendly wave.</p><noscript><p>Enable JavaScript to interact with Steve.</p></noscript></div>
+    <button class="home-world-steve" id="home-world-steve" type="button" aria-label="Say hello to Steve" disabled>
+      <svg viewBox="0 0 64 116" width="112" height="203" aria-hidden="true" shape-rendering="crispEdges">
+        <path fill="#343071" d="M20 68h12v33H20zM32 68h12v33H32z"/><path fill="#252a39" d="M20 99h12v8H20zM32 99h12v8H32z"/>
+        <path fill="#00a7a4" d="M20 40h24v32H20z"/><path fill="#078883" d="M20 62h24v10H20z"/>
+        <path fill="#087b78" d="M12 41h8v13h-8z"/><path fill="#ac795a" d="M12 54h8v29h-8z"/><path fill="#875d44" d="M12 78h8v5h-8z"/>
+        <g class="steve-wave-arm"><path fill="#087b78" d="M44 41h8v13h-8z"/><path fill="#ac795a" d="M44 54h8v29h-8z"/><path fill="#875d44" d="M44 78h8v5h-8z"/></g>
+        <path fill="#ac795a" d="M20 11h24v30H20z"/><path fill="#5a3523" d="M20 10h24v8H20zM20 18h3v7h-3zM41 18h3v7h-3z"/>
+        <path fill="#f1e8dd" d="M23 25h7v5h-7zM34 25h7v5h-7z"/><path fill="#3d4185" d="M27 25h3v5h-3zM34 25h3v5h-3z"/>
+        <path fill="#805238" d="M29 30h6v4h-6z"/><path fill="#583722" d="M26 34h12v5H26z"/>
+      </svg>
+    </button>
+    <p class="home-world-greeting" id="home-world-greeting" role="status" aria-live="polite"></p>
+  </div>
+  <p class="home-world-credit">Original site artwork inspired by <a href="https://legacy.curseforge.com/minecraft/texture-packs/better-sun-moon/files/4545427" rel="noopener noreferrer">Better Sun &amp; Moon by itsme64</a>. Sky follows your local time.</p>
+</section>
 
 <div class="owner-profiles" aria-label="Owner profiles">
   <aside class="owner-profile" aria-label="lie_kg owner profile">
@@ -1964,6 +1985,7 @@ ${glowDownloadsSection}
 </main>
 <script src="player.js?v=${ver("player.js")}"></script>
 <script src="owner-profiles.bundle.js?v=${ver("owner-profiles.js")}"></script>
+<script src="home-world.js?v=${ver("home-world.js")}"></script>
 <script src="glowing-eyes-downloads.js?v=${ver("glowing-eyes-downloads.js")}"></script>
 `,
 }));
