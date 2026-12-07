@@ -6,13 +6,13 @@ const panel=document.getElementById('project-lock-admin'), controls=document.get
 const projects=[['pack','Fresh Moves Fix'],['minecraft-skins','Minecraft Skins'],['paint','Skin Painter 3D'],['editor','Skin eye editor'],['pfp','Minecraft PFP Maker'],['creator','Minecraft Creator Studio'],['title','Minecraft Title'],['animation','Minecraft Animation']];
 let locks=new Map(), owner=false, authVersion=0, loaded=false, loadFailed=false;
 const showLocked=document.getElementById('show-locked-projects');
+const visibilityControls=document.getElementById('project-visibility-controls');
 const visibilityStatus=document.getElementById('project-visibility-status');
 const visibilityKey='fmf-show-locked-projects';
 if(showLocked){
-  const visibilityControls=document.getElementById('project-visibility-controls');
-  if(visibilityControls)visibilityControls.hidden=false;
   try{showLocked.checked=localStorage.getItem(visibilityKey)!=='off';}catch(_){}
   showLocked.addEventListener('change',()=>{
+    if(!owner)return;
     try{localStorage.setItem(visibilityKey,showLocked.checked?'on':'off');}catch(_){}
     renderVisibility();
   });
@@ -20,13 +20,15 @@ if(showLocked){
 cards.forEach(card=>{card.dataset.link=card.getAttribute('href');card.dataset.originalLabel=card.querySelector('.project-link-label').innerHTML;});
 function renderVisibility(){
   if(!showLocked)return;
+  if(visibilityControls)visibilityControls.hidden=!owner;
   let hidden=0;
   cards.forEach(card=>{
-    const hide=loaded && !showLocked.checked && locks.get(card.dataset.projectCard)===true;
+    const hide=owner && loaded && !showLocked.checked && locks.get(card.dataset.projectCard)===true;
     card.hidden=hide;
     if(hide)hidden++;
   });
   if(!visibilityStatus)return;
+  if(!owner) { visibilityStatus.textContent=''; return; }
   if(!loaded) visibilityStatus.textContent=loadFailed?'Lock status unavailable; all projects are shown.':'Checking project lock status…';
   else if(hidden===cards.length && hidden) visibilityStatus.textContent='All projects are locked. Turn on Show locked projects to see them.';
   else if(hidden) visibilityStatus.textContent=`${hidden} locked ${hidden===1?'project is':'projects are'} hidden.`;
@@ -56,9 +58,24 @@ function render(){
   });
 }
 async function load(){try{const {data,error}=await client.from('project_card_locks').select('project,locked');if(error)throw error;locks=new Map((data||[]).map(row=>[row.project,row.locked]));loaded=true;loadFailed=false;render();status.textContent='';}catch(error){loadFailed=true;renderVisibility();status.textContent='Could not load project lock settings. Links may not reflect their current status.';}}
-if(panel)client.auth.onAuthStateChange((_event,session)=>{
-  const version=++authVersion;owner=false;render();
-  if(session?.user) setTimeout(async()=>{try{const {data,error}=await client.from('comment_roles').select('role').eq('user_id',session.user.id).maybeSingle();if(version!==authVersion)return;owner=!error && data?.role==='owner';render();}catch(_){}},0);
-});
+if(panel || showLocked){
+  const registration=client.auth.onAuthStateChange((_event,session)=>{
+    const version=++authVersion;owner=false;render();
+    if(session?.user) setTimeout(async()=>{
+      try{
+        const {data,error}=await client.from('comment_roles').select('role').eq('user_id',session.user.id).maybeSingle();
+        if(version!==authVersion || !(panel || showLocked).isConnected)return;
+        owner=!error && data?.role==='owner';render();
+      }catch(_){}
+    },0);
+  });
+  // The site swaps pages without a full reload; discard the old subscription.
+  document.addEventListener('fmf-nav',function cleanup(){
+    if((panel || showLocked).isConnected)return;
+    ++authVersion;
+    registration?.data?.subscription?.unsubscribe();
+    document.removeEventListener('fmf-nav',cleanup);
+  });
+}
 renderVisibility();
 load();

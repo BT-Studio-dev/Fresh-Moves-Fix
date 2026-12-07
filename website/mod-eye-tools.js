@@ -3,6 +3,9 @@
 (function () {
   const $ = id => document.getElementById(id);
   if (!$('rx-grid') || !$('gl-grid')) return;
+  // Direct links from the dedicated mod pages should reveal the matching tool.
+  const targetCard = location.hash === '#reactions-card' ? $('reactions-card') : location.hash === '#glow-card' ? $('glow-card') : null;
+  if (targetCard) { targetCard.open = true; targetCard.scrollIntoView(); }
   document.querySelectorAll('[data-open-mod-card]').forEach(link => link.addEventListener('click', () => {
     const card = $(link.dataset.openModCard);
     if (card) { card.open = true; const summary = card.querySelector('summary'); if (summary) summary.focus({ preventScroll: true }); }

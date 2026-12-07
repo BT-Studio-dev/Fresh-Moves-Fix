@@ -1,0 +1,40 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const { JSDOM } = require('../website/node_modules/jsdom');
+const site = 'https://fresh-moves-fix.vercel.app/';
+const doc = route => new JSDOM(fs.readFileSync(`website/public/${route}/index.html`, 'utf8'), { url: site + route + '/', runScripts: 'outside-only' });
+const tick = () => new Promise(resolve => setTimeout(resolve, 0));
+(async () => {
+  const glow = doc('glowingeyes'), d = glow.window.document;
+  const rx = doc('Reactions'), r = rx.window.document;
+  for (const [document, route] of [[d,'glowingeyes'], [r,'Reactions']]) {
+    assert.equal(document.querySelector('link[rel="canonical"]').href, `${site}${route}/`);
+    assert.equal(document.querySelector('#project-lock-screen').dataset.projectGuard, 'editor');
+    assert(document.querySelector('main h1'));
+    assert.equal(document.querySelector('a[href="../creations/"]').href, site + 'creations/');
+  }
+  assert.equal(r.querySelector('a[href="../editor/#reactions-card"]').href, site + 'editor/#reactions-card');
+  assert(r.querySelector('a[href="https://modrinth.com/mod/playereactions"]'));
+  assert.equal(d.querySelector('a[href="../editor/#glow-card"]').href, site + 'editor/#glow-card');
+  const editor = doc('editor');
+  assert(!d.querySelector('.glow-downloads') && !editor.window.document.querySelector('.glow-downloads'), 'download panel is no longer duplicated');
+  assert.equal(d.querySelector('#glowing-eyes-downloads a').href, site + '#glowing-eyes-downloads');
+  assert.equal(editor.window.document.querySelector('#glowing-eyes-downloads a').href, site + '#glowing-eyes-downloads');
+  const home = new JSDOM(fs.readFileSync('website/public/index.html', 'utf8'), {url:site, runScripts:'outside-only'});
+  const h = home.window.document; assert(h.querySelector('#glowing-eyes-downloads.glow-downloads'));
+  home.window.fetch = async () => { throw new Error('offline'); };
+  home.window.eval(fs.readFileSync('website/glowing-eyes-downloads.js', 'utf8'));
+  await tick(); await tick();
+  assert(!h.querySelector('#glow-version-list'), 'download menu replaces the list');
+  assert.match(h.querySelector('#glow-versions-status').textContent, /unavailable/i);
+  const loader = h.querySelector('#glow-loader'); loader.value = 'fabric'; loader.dispatchEvent(new home.window.Event('change'));
+  const game = h.querySelector('#glow-game-version'); game.value = '26.3'; game.dispatchEvent(new home.window.Event('change'));
+  const jar = h.querySelector('#glow-download-selected'); assert(!jar.hidden && jar.hasAttribute('download'));
+  assert.equal(jar.href, site + 'downloads/glowing-eyes/glowing-eyes-fmf-fabric-26.3-experimental.jar');
+  assert(fs.existsSync('website/public' + new URL(jar.href).pathname));
+  const xml = new JSDOM(fs.readFileSync('website/public/sitemap.xml', 'utf8'), {contentType:'text/xml'}).window.document;
+  const urls = [...xml.getElementsByTagName('loc')].map(e => e.textContent);
+  assert(urls.includes(site + 'Reactions/') && urls.includes(site + 'glowingeyes/'));
+  [glow, rx, editor, home].forEach(x => x.window.close());
+  console.log('Dedicated mod pages, homepage download UI, filters, offline JAR and locks passed');
+})().catch(e => { console.error(e); process.exitCode = 1; });

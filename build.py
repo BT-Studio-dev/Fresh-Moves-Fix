@@ -21,6 +21,45 @@ def fail(msg):
     sys.exit(1)
 
 
+# The hat layer is where a player's skin glasses live. The 2nd-layer eyebrow
+# variants should sit *behind* the hat plane to avoid overlap with glasses.
+# right_brow5..8 and left_brow5..8 sat at -4.550, 0.05 in front of the
+# hat at -4.500. Visual behavior still needs an in-game test.
+HAT_PLANE = -4.5
+
+
+def check_head_layers(path):
+    """Fail if any eyebrow box sits at or in front of the hat layer plane."""
+    data = json.loads(path.read_text(encoding="utf-8"))
+    for model in data.get("models", []):
+        if model.get("id") not in ("head", "headwear"):
+            continue
+        if model.get("id") == "headwear":
+            for box in model.get("boxes", []):
+                front = box["coordinates"][2] - (box.get("sizeAdd", 0) or 0)
+                if abs(front - HAT_PLANE) > 0.001:
+                    fail(f"{path.relative_to(ROOT)}: hat layer moved to {front}, must stay at {HAT_PLANE}")
+            continue
+
+        def walk(node, offset_z):
+            translate = node.get("translate") or [0, 0, 0]
+            z0 = offset_z + translate[2]
+            name = node.get("id") or ""
+            if "brow" in name.lower():
+                for box in node.get("boxes", []):
+                    front = box["coordinates"][2] + z0 - (box.get("sizeAdd", 0) or 0)
+                    if front <= HAT_PLANE:
+                        fail(
+                            f"{path.relative_to(ROOT)}: {name} at {front:.3f} sits in front of "
+                            f"the hat layer {HAT_PLANE} and may overlap skin glasses"
+                        )
+            for sub in node.get("submodels") or []:
+                if isinstance(sub, dict):
+                    walk(sub, z0)
+
+        walk(model, 0)
+
+
 def check():
     meta_path = ROOT / "pack.mcmeta"
     if not meta_path.is_file():
@@ -57,6 +96,8 @@ def check():
                     json.loads(f.read_text(encoding="utf-8"))
                 except ValueError as e:
                     fail(f"{f.relative_to(ROOT)} is not valid JSON: {e}")
+                if f.suffix == ".jem" and f.name.startswith("player"):
+                    check_head_layers(f)
                 count += 1
     print(f"Checked {count} JSON files, {len(overlays)} overlay(s)")
     return folders

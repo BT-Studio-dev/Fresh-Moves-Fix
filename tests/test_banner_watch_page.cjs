@@ -16,7 +16,8 @@ assert.match(d.querySelector('.watch-caption').textContent, /character.*separate
 assert.equal(d.querySelector('link[rel=canonical]').href, site + 'watch/banner/');
 assert(fs.readFileSync('website/public/fresh-moves-banner-poster.png').equals(fs.readFileSync('website/fresh-moves-banner-poster.png')));
 const home = new JSDOM(fs.readFileSync('website/public/index.html','utf8'), {url:site}).window.document;
-assert.equal(home.querySelector('.banner-watch-link a').href, site + 'watch/banner/');
+assert(!home.querySelector('.banner-watch-link'), 'watch page link is removed from the homepage');
+assert(![...home.querySelectorAll('a')].some(a => a.textContent.includes('Watch the banner background animation')));
 const sitemap = new JSDOM(fs.readFileSync('website/public/sitemap.xml','utf8'), {contentType:'text/xml'}).window.document;
 const entries = [...sitemap.getElementsByTagNameNS('http://www.sitemaps.org/schemas/sitemap/0.9','url')];
 const entry = entries.find(e => e.getElementsByTagNameNS('http://www.sitemaps.org/schemas/sitemap/0.9','loc')[0].textContent === site + 'watch/banner/');
@@ -27,4 +28,4 @@ assert.equal(entry.getElementsByTagNameNS(ns, 'content_loc')[0].textContent, vid
 assert.equal(entry.getElementsByTagNameNS(ns, 'duration')[0].textContent, '8');
 assert(entry.getElementsByTagNameNS(ns, 'title')[0].textContent);
 assert(entry.getElementsByTagNameNS(ns, 'description')[0].textContent);
-console.log('Watch page, controls, homepage link, media and sitemap metadata passed');
+console.log('Watch page, controls, homepage link removal, media and sitemap metadata passed');

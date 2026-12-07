@@ -1,6 +1,8 @@
 // Builds the static website into ./public from the repository files.
 import { marked } from "marked";
+import JSZip from "jszip";
 import { build as bundle } from "esbuild";
+import { buildGlassesTestZip, buildVersionedGlassesTestZips } from "./glasses-test-build.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -35,6 +37,17 @@ const ver = (f) => createHash("sha1").update(fs.readFileSync(path.join(here, f))
 // Minecraft versions and pack formats come from build.py, so the site matches the builds.
 const versions = [...read("build.py").match(/VERSIONS = \{([\s\S]*?)\}/)[1].matchAll(/"([\d.]+)":\s*(\d+)/g)]
   .map((m) => ({ mc: m[1], format: Number(m[2]) }));
+// Versions in the supplied Just Expressions archive; these are not Fresh Moves Fix releases.
+const justExpressionsVersions = [
+  {mc:"1.15", format:5}, {mc:"1.16.5", format:6}, {mc:"1.17", format:7},
+  {mc:"1.18", format:8}, {mc:"1.19", format:9}, {mc:"1.20.1", format:15},
+  {mc:"1.21", format:34}, {mc:"1.21.3", format:42}, {mc:"1.21.4", format:46},
+  {mc:"1.21.5", format:55}, {mc:"1.21.6", format:63}, {mc:"1.21.7", format:64},
+  {mc:"1.21.8", format:64}, {mc:"1.21.10", format:69}, {mc:"1.21.11", format:75},
+  {mc:"26.1", format:84}, {mc:"26.2", format:88}, {mc:"26.3", format:97},
+];
+const allCardVersions = [...new Map([...versions, ...justExpressionsVersions].map(v => [v.mc, v])).values()]
+  .sort((a,b) => { const x=a.mc.split('.').map(Number), y=b.mc.split('.').map(Number); for (let i=0;i<Math.max(x.length,y.length);i++) if ((x[i]||0)!==(y[i]||0)) return (x[i]||0)-(y[i]||0); return a.mc.localeCompare(b.mc); });
 
 const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const slug = (name) => name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
@@ -204,9 +217,10 @@ function write(rel, html) {
     const comments = `<div class="wrap comments-wrap"><section class="card comments-card" id="tool-comments" data-page="${pageId}" aria-labelledby="comments-title"><h2 id="comments-title">Comments</h2><p>Share your thoughts about this tool. Comments are public.</p><p data-comments-login>Want to join in? <a href="../account/">Sign in to comment</a>.</p><form hidden><label for="comment-body">Your comment</label><textarea id="comment-body" maxlength="1000" rows="3" required placeholder="Write a comment…"></textarea><div class="comment-image-field"><label for="comment-image">Add an image (optional)</label><input id="comment-image" type="file" accept="image/png,image/jpeg,image/webp"><small>PNG, JPEG or WebP, up to 2 MB. Images are resized before posting.</small><img data-comment-preview alt="Selected image preview" hidden></div><div class="comments-actions"><small>Up to 1,000 characters</small><button class="btn" type="submit">Post comment</button></div></form><p data-comments-status role="status" aria-live="polite"></p><div data-comments-list></div></section></div><script src="../comments.bundle.js?v=${ver("comments.js")}"></script>`;
     html = html.replace("<footer>", comments + "<footer>");
   }
-  if (new Set(["paint", "editor", "pfp", "creator", "title", "animation", "minecraft-skins"]).has(pageId)) {
+  const guardId = ["Reactions", "glowingeyes"].includes(pageId) ? "editor" : pageId;
+  if (new Set(["paint", "editor", "pfp", "creator", "title", "animation", "minecraft-skins"]).has(guardId)) {
     html = html.replace("</head>", `<script>document.documentElement.classList.add("project-guard-active");</script></head>`);
-    const guard = `<div id="project-lock-screen" data-project-guard="${pageId}" role="status"><div class="project-lock-dialog"><h1>Checking project availability</h1><p>Please wait…</p><button type="button" class="btn" hidden>Try again</button><a class="btn ghost project-lock-back" href="../creations/">${ICON.left} Back to Projects</a></div></div><script>(function(){var screen=document.getElementById("project-lock-screen"),retry=screen.querySelector("button");retry.addEventListener("click",function(){if(!screen.dataset.guardStarted)location.reload()});setTimeout(function(){if(!screen.isConnected||screen.dataset.guardStarted)return;screen.querySelector("h1").textContent="Unable to check project";screen.querySelector("p").textContent="The project check did not load. Please try again or return to Projects.";retry.hidden=false},10000)})()</script><script src="../project-guard.js?v=${ver("project-guard.js")}"></script>`;
+    const guard = `<div id="project-lock-screen" data-project-guard="${guardId}" role="status"><div class="project-lock-dialog"><h1>Checking project availability</h1><p>Please wait…</p><button type="button" class="btn" hidden>Try again</button><a class="btn ghost project-lock-back" href="../creations/">${ICON.left} Back to Projects</a></div></div><script>(function(){var screen=document.getElementById("project-lock-screen"),retry=screen.querySelector("button");retry.addEventListener("click",function(){if(!screen.dataset.guardStarted)location.reload()});setTimeout(function(){if(!screen.isConnected||screen.dataset.guardStarted)return;screen.querySelector("h1").textContent="Unable to check project";screen.querySelector("p").textContent="The project check did not load. Please try again or return to Projects.";retry.hidden=false},10000)})()</script><script src="../project-guard.js?v=${ver("project-guard.js")}"></script>`;
     html = html.replace('<header class="top">', guard + '<header class="top">');
   }
   const file = path.join(out, rel);
@@ -216,6 +230,20 @@ function write(rel, html) {
 
 fs.rmSync(out, { recursive: true, force: true });
 fs.mkdirSync(out, { recursive: true });
+// Generate from the current pack source, not an older GitHub release or a
+// checked-in binary. The builder fails if the glasses adjustment is absent.
+const glassesTestPath = "downloads/fresh-moves-fix-glasses-test.zip";
+const glassesTestZip = await buildGlassesTestZip(root);
+const glassesTestVer = createHash("sha256").update(glassesTestZip).digest("hex").slice(0, 12);
+fs.mkdirSync(path.join(out, "downloads"), { recursive: true });
+fs.writeFileSync(path.join(out, glassesTestPath), glassesTestZip);
+const glassesVersions = await buildVersionedGlassesTestZips(glassesTestZip, versions);
+const glassesVersionLinks = new Map();
+for (const [mc, data] of glassesVersions) {
+  const rel = `downloads/fresh-moves-fix-glasses-test-mc${mc}.zip`;
+  fs.writeFileSync(path.join(out, rel), data);
+  glassesVersionLinks.set(mc, `${rel}?v=${createHash("sha256").update(data).digest("hex").slice(0, 12)}`);
+}
 // Google Search Console requires this owner's supplied file at the site root,
 // byte for byte. Keep it deployed after verification succeeds.
 fs.copyFileSync(path.join(here, "google5091c15ca9dc0202.html"), path.join(out, "google5091c15ca9dc0202.html"));
@@ -253,12 +281,11 @@ fs.writeFileSync(path.join(out, "tableau.json"), JSON.stringify({
 }));
 for (const f of ["icon-skin.png", "icon-title.png", "icon-alex.png", "icon-dummy.png", "icon-dummy2.png", "icon-anim.png", "icon-model.png", "icon-paint.png", "icon-painted.png", "icon-painter-dummy.png", "icon-paint-pixel.svg", "icon-model-pixel.svg", "icon-anim-pixel.svg", "icon-cape-project-pixel.svg", "icon-lock-project-pixel.svg"]) fs.copyFileSync(path.join(here, f), path.join(out, f));
 fs.copyFileSync(path.join(here, "style.css"), path.join(out, "style.css"));
-for (const f of ["night-stars.svg", "night-clouds.svg", "night-moon.svg", "owner-profile.png", "owner-skin.png", "lie-kg-skin.png", "lie-kg-profile.png", "fresh-banner-character.png", "fresh-banner-head-poster.png", "fresh-banner-head.mp4", "emf-icon.png", "etf-icon.png"]) fs.copyFileSync(path.join(here, f), path.join(out, f));
+for (const f of ["night-stars.svg", "night-clouds.svg", "night-moon.svg", "owner-profile.png", "owner-skin.png", "lie-kg-skin.png", "lie-kg-profile.png", "emf-icon.png", "etf-icon.png"]) fs.copyFileSync(path.join(here, f), path.join(out, f));
 fs.copyFileSync(path.join(here, "refresh-2026.css"), path.join(out, "refresh-2026.css"));
 fs.copyFileSync(path.join(here, "refresh-2027.css"), path.join(out, "refresh-2027.css"));
 fs.copyFileSync(path.join(here, "fresh-moves-banner.mp4"), path.join(out, "fresh-moves-banner.mp4"));
 fs.copyFileSync(path.join(here, "fresh-moves-banner-poster.png"), path.join(out, "fresh-moves-banner-poster.png"));
-fs.copyFileSync(path.join(here, "video-banner.js"), path.join(out, "video-banner.js"));
 fs.copyFileSync(path.join(here, "enhancements.js"), path.join(out, "enhancements.js"));
 fs.copyFileSync(path.join(here, "help.js"), path.join(out, "help.js"));
 fs.copyFileSync(path.join(here, "context-menu.js"), path.join(out, "context-menu.js"));
@@ -413,7 +440,7 @@ ${cards(eyes)}
 <h2 id="just-expressions-guides">${ICON.book} Just Expressions 2.0 guides</h2>
 <p class="text-card">These guides reproduce text and diagrams from IthanMendoza’s Just Expressions wiki. Its 2.0 skin layout differs from the Fresh Moves Fix guides above; its features and markers have not all been verified with this pack.</p>
 ${jeCards}
-<p class="text-card guide-credit">The Fresh Moves Fix guides above are copied from the original Fresh Moves wiki. The Just Expressions guide pages credit and link to their original upstream guides.</p>
+<p class="text-card guide-credit">Some Fresh Moves Fix guides are copied from the original Fresh Moves wiki; fix guides are maintained here. The Just Expressions guide pages credit and link to their original upstream guides.</p>
 </article></div>`,
 }));
 
@@ -523,6 +550,32 @@ const jeEditorBody = `<div class="je-editor" id="je-editor" hidden>
 <label for="je-color">Paint colour</label><input id="je-color" type="color" value="#ffffff">
 <div class="je-buttons" role="group" aria-label="Drawing tool"><button type="button" class="btn" data-je-tool="brush" aria-pressed="true">Paint</button><button type="button" class="btn ghost" data-je-tool="eraser" aria-pressed="false">Erase</button><button type="button" class="btn ghost" data-je-tool="picker" aria-pressed="false">Pick colour</button></div>
 <div class="je-workspace"><h4>Skin pixels</h4><p>Click or drag to paint one pixel at a time. Use Pick colour to sample the skin. The coordinates are PNG pixels, starting at 0.</p><div class="je-canvas-wrap"><canvas id="je-canvas" width="64" height="64" aria-label="Skin pixel editor"></canvas><div class="je-grid" aria-hidden="true"></div></div><p id="je-coords" aria-live="polite">Move over the skin to see coordinates.</p><h3>Face preview</h3><canvas id="je-face" width="8" height="8" aria-label="Flat face preview"></canvas><p class="je-hint">The preview shows the flat face, not an animated in-game model. Guides open in a new tab so your edits stay here.</p></div></div></details></div></div></div>`;
+
+// Download UI lives on the homepage; editor and mod pages link here.
+const glowDownloadsSection = `<section class="text-card glow-downloads" id="glowing-eyes-downloads" aria-labelledby="glow-download-title" data-experimental-builds="${esc(JSON.stringify(glowExperimental))}" data-pinned-builds="${esc(JSON.stringify(glowRelease.artifacts))}">
+  <h2 id="glow-download-title">Download Glowing Eyes</h2>
+  <p><strong>Skin Eye Editor integration build ${esc(glowRelease.integrationBuild)}.</strong> The separate upstream mod is <strong>Glowing Eyes ${esc(glowRelease.modVersion)}</strong> for <strong>Minecraft Java ${esc(glowRelease.minecraftVersion)}</strong>. Official files are hosted by Modrinth, not built or hosted by Fresh Moves Fix. The unofficial experimental builds below are separate.</p>
+  <p>Choose a Minecraft version and platform, then download a matching official or separately labeled experimental build. Your browser requests official releases from Modrinth; your skin and presets are not sent.</p>
+  <aside class="glow-experimental" aria-labelledby="glow-experimental-title">
+    <h3 id="glow-experimental-title">Unofficial experimental builds</h3>
+    <p><strong>Fabric:</strong> Minecraft 1.20.5 and 1.20.6; 26.1, 26.1.1, 26.1.2, 26.2 and 26.3. <strong>NeoForge:</strong> Minecraft 26.1, 26.1.1, 26.1.2, 26.2 and 26.3. These unofficial builds passed compilation and basic metadata checks, but have not been tested in Minecraft. The ports are unfinished; back up your files. Choose a version and platform below to find each build.</p>
+    <p>Choose your Minecraft version and platform below, then download the JAR directly. Install the matching loader and dependencies. Quilt and Forge builds, and NeoForge for 1.20.5/1.20.6, are not yet available from this project.</p>
+    <p><a href="../downloads/glowing-eyes/glowing-eyes-experimental-source.zip" download>Download experimental source and licenses</a> (LGPL-3.0-or-later).</p>
+  </aside>
+  <div class="glow-version-filters" id="glow-version-filters" data-project-game-versions="${esc(JSON.stringify(allCardVersions.map(v => v.mc)))}" hidden>
+    <label>Game version <select id="glow-game-version"><option value="">Choose game version</option></select></label>
+    <label>Platform <select id="glow-loader"><option value="">Choose platform</option><option value="fabric">Fabric</option><option value="quilt">Quilt</option><option value="neoforge">NeoForge</option><option value="forge">Forge</option></select></label>
+    <label id="glow-build-label" hidden>Matching build <select id="glow-build"></select></label>
+  </div>
+  <p id="glow-versions-status" role="status" aria-live="polite">Loading the Modrinth version list…</p>
+  <p id="glow-build-info" aria-live="polite" hidden></p>
+  <p><a class="btn" id="glow-download-selected" hidden>Download JAR</a> <a id="glow-selected-details" rel="noopener noreferrer" hidden>Official version details</a></p>
+  <button type="button" class="btn ghost" id="glow-versions-retry" hidden>Retry version list</button>
+  <noscript><p>JavaScript is needed for the download menu. Official pinned 1.21.11 downloads:</p>${glowRelease.artifacts.map(a => `<p><a href="${esc(a.url)}" rel="noopener noreferrer">${esc(a.loader)} JAR</a> · <a href="${esc(a.versionPage)}" rel="noopener noreferrer">Official version page</a></p>`).join("")}</noscript>
+  <p>Choose the JAR matching your loader and Minecraft version. For Minecraft 1.21.11, Fabric / Quilt needs <a href="https://modrinth.com/mod/fabric-api" rel="noopener noreferrer">Fabric API</a> and Java 21 or newer. Requirements and preset formats for older releases can differ; check the official version page. Put the JAR in your Minecraft <code>mods</code> folder. These are separate third-party mods and have not been tested in-game by this project.</p>
+  <p>These links do not install the mod or change your skin or presets. For multiplayer, follow the upstream requirements. <a href="${esc(glowRelease.project)}" rel="noopener noreferrer">Modrinth project</a> · <a href="${esc(glowRelease.source)}" rel="noopener noreferrer">Source used for format research</a></p>
+  <details><summary>SHA-512 checksums for the pinned 1.21.11 files</summary><p>Published by Modrinth; the files were not downloaded or independently verified in this build environment.</p>${glowRelease.artifacts.map(a => `<p><b>${esc(a.loader)}</b><br><code>${esc(a.sha512)}</code></p>`).join("")}</details>
+</section>`;
 
 write("editor/index.html", page({
   title: "Skin eye editor - Fresh Moves Fix",
@@ -703,7 +756,7 @@ write("editor/index.html", page({
 
 <section class="text-card mod-eye-tools ed" aria-labelledby="mod-tools-title">
 <h2 id="mod-tools-title">Reactions &amp; Glowing Eyes</h2>
-<p><a href="#glowing-eyes-downloads">Download the Glowing Eyes mod</a></p>
+<p><a href="../#glowing-eyes-downloads">Download the Glowing Eyes mod on the homepage</a></p>
 <p>Use these tools alongside either skin editor mode. These mods use settings separate from your skin PNG; the tools do not add marker pixels or simulate the mods. Fresh Moves and Just Expressions can use overlapping skin pixels, so keep backups when switching. In-game rendering together is not verified.</p>
 <p><b>Version check:</b> Official Glowing Eyes 2.1.3 is listed for Minecraft 1.21.11, not 26.3. A separate unofficial experimental Fabric build for 26.3 is linked below, but has not been tested in Minecraft. Use matching mod and loader versions.</p>
 <div class="mod-card-list">
@@ -732,30 +785,9 @@ write("editor/index.html", page({
 </div></section>
 
 
-<section class="text-card glow-downloads" id="glowing-eyes-downloads" aria-labelledby="glow-download-title" data-experimental-builds="${esc(JSON.stringify(glowExperimental))}">
-  <h2 id="glow-download-title">Download Glowing Eyes</h2>
-  <p><strong>Skin Eye Editor integration build ${esc(glowRelease.integrationBuild)}.</strong> The separate upstream mod is <strong>Glowing Eyes ${esc(glowRelease.modVersion)}</strong> for <strong>Minecraft Java ${esc(glowRelease.minecraftVersion)}</strong>. These files are hosted by Modrinth, not built or hosted by Fresh Moves Fix.</p>
-  <p>Filter official Modrinth releases and separately labeled experimental builds by Minecraft version and platform. Your browser requests official releases from Modrinth; your skin and presets are not sent.</p>
-  <aside class="glow-experimental" aria-labelledby="glow-experimental-title">
-    <h3 id="glow-experimental-title">Unofficial experimental builds</h3>
-    <p><strong>Fabric:</strong> Minecraft 1.20.5 and 1.20.6; 26.1, 26.1.1, 26.1.2, 26.2 and 26.3. <strong>NeoForge:</strong> Minecraft 26.1, 26.1.1, 26.1.2, 26.2 and 26.3. These unofficial builds passed compilation and basic metadata checks, but have not been tested in Minecraft. The ports are unfinished; back up your files. Filter below to find each build.</p>
-    <p>Choose your Minecraft version and platform below, then download the JAR directly. Install the matching loader and dependencies. Quilt and Forge builds, and NeoForge for 1.20.5/1.20.6, are not yet available from this project.</p>
-    <p><a href="../downloads/glowing-eyes/glowing-eyes-experimental-source.zip" download>Download experimental source and licenses</a> (LGPL-3.0-or-later).</p>
-  </aside>
-  <div class="glow-version-filters" id="glow-version-filters" data-project-game-versions="${esc(JSON.stringify(versions.map(v => v.mc)))}" hidden>
-    <label>Search game version <input type="search" id="glow-version-search" placeholder="e.g. 1.21.11" autocomplete="off"></label>
-    <label>Game version <select id="glow-game-version"><option value="">All game versions</option></select></label>
-    <label>Platform <select id="glow-loader"><option value="">All platforms</option><option value="fabric">Fabric</option><option value="quilt">Quilt</option><option value="neoforge">NeoForge</option><option value="forge">Forge</option></select></label>
-  </div>
-  <p id="glow-versions-status" role="status" aria-live="polite">Loading the Modrinth version list…</p>
-  <button type="button" class="btn ghost" id="glow-versions-retry" hidden>Retry version list</button>
-  <div id="glow-version-list" class="glow-version-list" tabindex="0" role="region" aria-label="Matching Glowing Eyes builds"></div>
-  <div id="glow-version-fallback"><p>Official 1.21.11 downloads (available even if the version list cannot load):</p><div class="glow-download-links">
-    ${glowRelease.artifacts.map(a => `<div class="glow-download-option" data-glow-fallback-loaders="${a.loader === "Fabric / Quilt" ? "fabric quilt" : "neoforge"}"><a class="btn" href="${esc(a.url)}" rel="noopener noreferrer">${ICON.down} ${esc(a.loader)} JAR</a><small>${esc(a.filename)}</small><a href="${esc(a.versionPage)}" rel="noopener noreferrer">Official version page ${ICON.ext}</a></div>`).join("")}
-  </div></div>
-  <p>Choose the JAR matching your loader and Minecraft version. For Minecraft 1.21.11, Fabric / Quilt needs <a href="https://modrinth.com/mod/fabric-api" rel="noopener noreferrer">Fabric API</a> and Java 21 or newer. Requirements and preset formats for older releases can differ; check the official version page. Put the JAR in your Minecraft <code>mods</code> folder. These are separate third-party mods and have not been tested in-game by this project.</p>
-  <p>These links do not install the mod or change your skin or presets. For multiplayer, follow the upstream requirements. <a href="${esc(glowRelease.project)}" rel="noopener noreferrer">Modrinth project</a> · <a href="${esc(glowRelease.source)}" rel="noopener noreferrer">Source used for format research</a></p>
-  <details><summary>SHA-512 checksums for the pinned 1.21.11 files</summary><p>Published by Modrinth; the files were not downloaded or independently verified in this build environment.</p>${glowRelease.artifacts.map(a => `<p><b>${esc(a.loader)}</b><br><code>${esc(a.sha512)}</code></p>`).join("")}</details>
+<section class="text-card" id="glowing-eyes-downloads">
+  <h2>Glowing Eyes downloads moved</h2>
+  <p>The download filters are now on the homepage. <a href="../#glowing-eyes-downloads">Open Glowing Eyes downloads</a>.</p>
 </section>
 
 <section class="text-card" id="fmf-testing">
@@ -795,9 +827,37 @@ write("editor/index.html", page({
 </article></div>
 <script src="../skinview3d.bundle.js"></script>
 <script src="../player.js?v=${ver("player.js")}"></script>
-<script src="../glowing-eyes-downloads.js?v=${ver("glowing-eyes-downloads.js")}"></script><script src="../mod-eye-tools.js?v=${ver("mod-eye-tools.js")}"></script><script src="../eye-detect.js?v=${ver("eye-detect.js")}"></script><script src="../je-thumbnails.js?v=${ver("je-thumbnails.js")}"></script><script src="../just-expressions-editor.js?v=${ver("just-expressions-editor.js")}"></script><script src="../editor.js?v=${ver("editor.js")}"></script>
+<script src="../mod-eye-tools.js?v=${ver("mod-eye-tools.js")}"></script><script src="../eye-detect.js?v=${ver("eye-detect.js")}"></script><script src="../je-thumbnails.js?v=${ver("je-thumbnails.js")}"></script><script src="../just-expressions-editor.js?v=${ver("just-expressions-editor.js")}"></script><script src="../editor.js?v=${ver("editor.js")}"></script>
 <script src="../ui.js?v=${ver("ui.js")}"></script>
 <script src="../backdrop.js?v=${ver("backdrop.js")}"></script>`,
+}));
+
+// Dedicated pages for the third-party mods, using the existing editor lock.
+write("glowingeyes/index.html", page({
+  title: "Glowing Eyes mod downloads - Fresh Moves Fix", active: "creations", depth: 1,
+  description: "Find official Glowing Eyes releases and unofficial experimental builds by Minecraft version and loader.",
+  body: `<main class="wrap mod-page" id="main">
+    <p><a href="../creations/">${ICON.left} Back to Projects</a></p>
+    <h1>Glowing Eyes</h1>
+    <p>Glowing Eyes is a separate mod by its original creator. Find downloads on the homepage or use the eye editor to make a separate glow preset.</p>
+    <p><a class="btn ghost" href="../editor/#glow-card">${ICON.eye} Open glow preset tool</a></p>
+    <section class="text-card" id="glowing-eyes-downloads"><h2>Mod downloads</h2><p>Official releases and experimental builds are now on the homepage.</p><p><a class="btn" href="../#glowing-eyes-downloads">${ICON.down} Open Glowing Eyes downloads</a></p></section>
+  </main>`,
+}));
+
+write("Reactions/index.html", page({
+  title: "Reactions mod - Fresh Moves Fix", active: "creations", depth: 1,
+  description: "Find the Reactions Minecraft mod and open the eye placement and settings tool.",
+  body: `<main class="wrap mod-page" id="main">
+    <p><a href="../creations/">${ICON.left} Back to Projects</a></p>
+    <h1>Reactions</h1>
+    <section class="text-card"><h2>Reactions mod and eye settings</h2>
+      <p>Reactions is a separate Minecraft mod by its original creator. Download it from its official Modrinth page and choose the version that matches your Minecraft version and mod loader.</p>
+      <p><a class="btn" href="https://modrinth.com/mod/playereactions" rel="noopener noreferrer">${ICON.down} Get Reactions on Modrinth ${ICON.ext}</a></p>
+      <p>Use our eye placement tool to choose eye positions or update an existing Reactions configuration. The tool does not change your skin PNG. Back up your configuration before replacing it.</p>
+      <p><a class="btn ghost" href="../editor/#reactions-card">${ICON.eye} Open Reactions eye settings tool</a></p>
+    </section>
+  </main>`,
 }));
 
 // ---------- settings ----------
@@ -1255,7 +1315,6 @@ write("settings/index.html", page({
     </div>
     <p class="saved" id="theme-saved" role="status" hidden>${ICON.check || ""}<span></span></p>
     <h3>Animation</h3>
-    <label class="background-toggle"><input type="checkbox" data-fmf-banner> <span><b>Banner animation</b><small>Play the silent head and banner videos on the home page.</small></span></label>
     <label class="background-toggle"><input type="checkbox" data-fmf-guide-video> <span><b>Guide video playback</b><small>Enable the native controls on videos in guides.</small></span></label>
     <h3>Animated background</h3>
     <label class="background-toggle"><input type="checkbox" id="background-toggle"> <span><b>Show animated background</b><small>Turn off the night sky and moving clouds on all themes. Saved in this browser.</small></span></label>
@@ -1591,6 +1650,23 @@ write("just-expressions-editor/index.html", page({
 }));
 
 // ---------- projects ----------
+// Pixel-inspired iron badges are decorative; the adjacent card title names the project.
+const projectGlyphs = {
+  // Layered, offset pixel shapes give this eye an isometric, iron-like depth.
+  pack: '<g data-eye-3d="true" stroke="none"><path fill="#405b59" d="M15 22l6-6 7-3h14l8 4 5 6v5l-5 6-8 4H27l-7-3-5-5z"/><path fill="#9aafac" d="M12 24l6-6 7-3h14l8 4 5 6-5 2-5-5-7-3H23l-6 3-3 4z"/><path fill="#5c7774" d="M52 25l3-3v6l-5 6-8 4-3-3 8-4z"/><path fill="#dbe8e5" d="M10 27l7-7 7-3h14l8 4 5 6-5 6-8 4H24l-7-3z"/><path fill="#b4c9c3" d="M17 32l7 2h14l8-3 5-4-5 6-8 4H24z"/><path fill="#326e5b" d="M27 21h9v11h-9z"/><path fill="#1b3833" d="M30 22h6v9h-6z"/><path fill="#c8fff0" d="M28 22h3v3h-3z"/></g>',
+  paint: '<path d="M39 11l7 7-15 15-7-7zM24 26l7 7-5 5h-7v-7z"/><path d="M18 34l-3 5h9"/>',
+  editor: '<path d="M13 26h3v-4h5v-3h22v3h5v4h3v3h-3v4h-5v3H21v-3h-5v-4h-3z"/><path d="M28 22h8v10h-8zM10 18v-5h5m34 5v-5h-5"/>',
+  pfp: '<path d="M17 13h30v26H17zM22 36v-3h4v-3h12v3h4v3M27 20h10v8H27z"/>',
+  creator: '<path d="M14 16h36v22H14zM19 21h26v12H19zM28 24l7 3-7 3z"/><path d="M21 12h4m5 0h4m5 0h4"/>',
+  title: '<path d="M17 15h30v7H36v17h-8V22H17z"/>',
+  animation: '<path d="M14 14h36v25H14zM18 18h5v4h-5zm23 0h5v4h-5zm-23 13h5v4h-5zm23 0h5v4h-5zM28 21l10 6-10 6z"/>',
+  skins: '<path d="M23 14l-8 5 4 8 4-2v14h18V25l4 2 4-8-8-5-5 4h-8zM28 14v4h8v-4"/>',
+  glow: '<path d="M13 26h3v-4h5v-3h22v3h5v4h3v3h-3v4h-5v3H21v-3h-5v-4h-3zM28 22h8v10h-8z"/><path d="M14 11v5m-3-2h6m30-3v5m-3-2h6"/>',
+  reactions: '<path d="M17 15h30v24H17zM22 23h5v4h-5zm15 0h5v4h-5zM24 32h4v3h8v-3h4"/><path d="M21 11h6m10 0h6"/>',
+};
+function projectIronIcon(name) {
+  return `<svg class="project-iron-icon" data-project-icon="${name}" viewBox="0 0 64 64" width="84" height="84" aria-hidden="true" focusable="false" shape-rendering="crispEdges"><rect x="1" y="1" width="62" height="62" rx="6" fill="#172722" stroke="#4c6a5d" stroke-width="2"/><path fill="#31443e" d="M5 50h54v8H5z"/><g fill="none" stroke="#d4e4df" stroke-width="2.5" stroke-linecap="square" stroke-linejoin="miter">${projectGlyphs[name]}</g><path fill="#1b292b" d="M13 45h38l5 5-2 6H10l-2-6z"/><path fill="#71858a" d="M12 49h40l-2 5H10z"/><path fill="#d6e4e3" d="M15 46h34l3 3H12z"/><path fill="#83e0ae" d="M18 46h8v2h-8z"/></svg>`;
+}
 write("creations/index.html", page({
   title: "Projects - Fresh Moves Fix", active: "creations", depth: 1,
   description: "Explore Fresh Moves Fix projects and creative tools.",
@@ -1603,41 +1679,70 @@ write("creations/index.html", page({
 </div>
 <p id="project-visibility-status" role="status" aria-live="polite"></p>
 <div class="projects-grid" id="projects-grid">
-  <a class="project-card" data-project-card="pack" href="../#download"><img class="project-pack-image" src="../pack.png" alt="" width="112" height="112"><h2>Fresh Moves Fix</h2><p>Player animations and animated eyes for Minecraft Java.</p><span class="project-link-label">View downloads ${ICON.right}</span></a>
-  <a class="project-card" data-project-card="paint" href="../paint/"><img src="../icon-paint-pixel.svg" alt="" width="112" height="112"><h2>Skin Painter 3D</h2><p>Paint a skin pixel by pixel in your browser.</p><span class="project-link-label">Open painter ${ICON.right}</span></a>
-  <a class="project-card" data-project-card="editor" href="../editor/"><img src="../icon-skin.png" alt="" width="112" height="112"><h2>Skin eye editor</h2><p>Add animated eye markers to your skin.</p><span class="project-link-label">Open editor ${ICON.right}</span></a>
-  <a class="project-card" data-project-card="pfp" href="../pfp/"><img src="../icon-skin.png" alt="" width="112" height="112"><h2>Minecraft PFP Maker</h2><p>Create a 3D profile picture from your skin.</p><span class="project-link-label">Open PFP maker ${ICON.right}</span></a>
-  <a class="project-card" data-project-card="creator" href="../creator/"><img src="../icon-title.png" alt="" width="112" height="112"><h2>Minecraft Creator Studio</h2><p>Make a channel banner and explore creator tools.</p><span class="project-link-label">Open creator studio ${ICON.right}</span></a>
-  <a class="project-card" data-project-card="title" href="../title/"><img src="../icon-title.png" alt="" width="112" height="112"><h2>Minecraft Title</h2><p>Make and download a block-letter title picture.</p><span class="project-link-label">Open title maker ${ICON.right}</span></a>
-  <a class="project-card" data-project-card="animation" href="../animation/"><img src="../icon-anim-pixel.svg" alt="" width="112" height="112"><h2>Minecraft Animation</h2><p>Arrange movements and save an animation as a video.</p><span class="project-link-label">Open animation tool ${ICON.right}</span></a>
+  <a class="project-card" data-project-card="pack" href="../#download">${projectIronIcon("pack")}<h2>Fresh Moves Fix</h2><p>Player animations and animated eyes for Minecraft Java.</p><span class="project-link-label">View downloads ${ICON.right}</span></a>
+  <a class="project-card" data-project-card="paint" href="../paint/">${projectIronIcon("paint")}<h2>Skin Painter 3D</h2><p>Paint a skin pixel by pixel in your browser.</p><span class="project-link-label">Open painter ${ICON.right}</span></a>
+  <a class="project-card" data-project-card="editor" href="../editor/">${projectIronIcon("editor")}<h2>Skin eye editor</h2><p>Add animated eye markers to your skin.</p><span class="project-link-label">Open editor ${ICON.right}</span></a>
+  <a class="project-card" data-project-card="pfp" href="../pfp/">${projectIronIcon("pfp")}<h2>Minecraft PFP Maker</h2><p>Create a 3D profile picture from your skin.</p><span class="project-link-label">Open PFP maker ${ICON.right}</span></a>
+  <a class="project-card" data-project-card="creator" href="../creator/">${projectIronIcon("creator")}<h2>Minecraft Creator Studio</h2><p>Make a channel banner and explore creator tools.</p><span class="project-link-label">Open creator studio ${ICON.right}</span></a>
+  <a class="project-card" data-project-card="title" href="../title/">${projectIronIcon("title")}<h2>Minecraft Title</h2><p>Make and download a block-letter title picture.</p><span class="project-link-label">Open title maker ${ICON.right}</span></a>
+  <a class="project-card" data-project-card="animation" href="../animation/">${projectIronIcon("animation")}<h2>Minecraft Animation</h2><p>Arrange movements and save an animation as a video.</p><span class="project-link-label">Open animation tool ${ICON.right}</span></a>
 </div>
 <section class="project-mods" aria-labelledby="project-mods-title">
   <h2 id="project-mods-title">Minecraft mods</h2>
   <p>Explore our experimental mod and tools for Glowing Eyes and Reactions, which are separate projects by their original creators.</p>
   <div class="projects-grid" id="project-mods-grid">
-    <a class="project-card" data-project-card="minecraft-skins" href="../minecraft-skins/"><img src="../icon-skin.png" alt="" width="112" height="112"><h2>Minecraft Skins</h2><p>An experimental, separate client-only Fabric mod for local skins.</p><span class="project-link-label">Alpha downloads ${ICON.right}</span></a>
-    <a class="project-card" data-project-card="editor" href="../editor/#glowing-eyes-downloads"><span class="project-mod-icon" aria-hidden="true">${ICON.eye}</span><h2>Glowing Eyes</h2><p>Official mod downloads and unofficial experimental builds. Minecraft testing is still needed.</p><span class="project-link-label">See mod downloads ${ICON.right}</span></a>
-    <a class="project-card" data-project-card="editor" href="../editor/#mod-tools-title"><span class="project-mod-icon" aria-hidden="true">${ICON.eye}</span><h2>Reactions</h2><p>Use the eye placement guide and find the original Reactions mod.</p><span class="project-link-label">Open mod tools ${ICON.right}</span></a>
+    <a class="project-card" data-project-card="minecraft-skins" href="../minecraft-skins/">${projectIronIcon("skins")}<h2>Minecraft Skins</h2><p>An experimental, separate client-only Fabric mod for local skins.</p><span class="project-link-label">Alpha downloads ${ICON.right}</span></a>
+    <a class="project-card" data-project-card="editor" href="../glowingeyes/">${projectIronIcon("glow")}<h2>Glowing Eyes</h2><p>Official mod downloads and unofficial experimental builds. Minecraft testing is still needed.</p><span class="project-link-label">See mod downloads ${ICON.right}</span></a>
+    <a class="project-card" data-project-card="editor" href="../Reactions/">${projectIronIcon("reactions")}<h2>Reactions</h2><p>Use the eye placement guide and find the original Reactions mod.</p><span class="project-link-label">Open mod tools ${ICON.right}</span></a>
   </div>
 </section>
 </div><script src="../project-locks.bundle.js?v=${ver("project-locks.js")}"></script>`,
 }));
 
 // ---------- home ----------
-const groups = [];
-for (const v of versions) {
-  const g = groups.find((x) => x.format === v.format);
-  if (g) g.list.push(v.mc); else groups.push({ format: v.format, list: [v.mc] });
-}
-const versionLinks = groups.map((g) => {
-  const last = g.list[g.list.length - 1];
-  const label = g.list.length > 1 ? `${g.list[0]} – ${last}` : last;
-  const newest = g === groups[groups.length - 1];
-  return `<a class="ver" download href="${dl(`Fresh-Moves-Fix-mc${last}.zip`)}" title="Download Fresh-Moves-Fix-mc${last}.zip">
-    <span class="tool-head"><img class="ver-ic" src="pack.png" alt="" width="40" height="40" loading="lazy"><span><b>${label}</b><small>Minecraft</small></span></span>
-    <span class="tags"><i>format ${g.format}</i><i class="dl">${ICON.down} .zip</i></span>${newest ? '<i class="ver-new">Newest</i>' : ""}
+const versionLinks = versions.map(({mc, format}, index) => {
+  const newest = index === versions.length - 1;
+  return `<a class="ver" download href="${dl(`Fresh-Moves-Fix-mc${mc}.zip`)}" aria-label="Download release ZIP for Minecraft ${esc(mc)}, format ${format}" title="Download Fresh-Moves-Fix-mc${mc}.zip">
+    <span class="tool-head"><img class="ver-ic" src="pack.png" alt="" width="40" height="40" loading="lazy"><span><b>${esc(mc)}</b><small>Minecraft</small></span></span>
+    <span class="tags"><i>format ${format}</i><i class="dl">${ICON.down} .zip</i></span>${newest ? '<i class="ver-new">Newest</i>' : ""}
   </a>`;
 }).join("\n");
+const glassesVersionCards = versions.map(({mc, format}, index) => {
+  const newest = index === versions.length - 1;
+  return `<a class="ver glasses-version-card" download href="${glassesVersionLinks.get(mc)}" aria-label="Download glasses-fix test ZIP for Minecraft ${esc(mc)}, format ${format}">
+    <span class="tool-head"><img class="ver-ic" src="pack.png" alt="" width="40" height="40" loading="lazy"><span><b>${esc(mc)}</b><small>Glasses-fix test</small></span></span>
+    <span class="tags"><i>format ${format}</i><i class="dl">${ICON.down} test .zip</i></span>${newest ? '<i class="ver-new">Newest</i>' : ""}
+  </a>`;
+}).join("\n");
+
+// Separate Just Expressions + Fresh Moves packs from the supplied archive.
+const justExpressionsCommit = "8a22b6101194d15fc591b7a09eb7a623b4afa396";
+const uploadedArchive = fs.readFileSync(path.join(here, "downloads/just-expressions/just-expressions-fresh-moves-glasses.zip"));
+if (createHash("sha256").update(uploadedArchive).digest("hex") !== "9a4db5c282343ebbff5b52aeea4c3189ebd1979ac13e8a0757a9f9943cff1e89") throw new Error("Just Expressions source archive checksum mismatch");
+const uploadedPacks = await JSZip.loadAsync(uploadedArchive, {checkCRC32: true});
+const justExpressionsOut = path.join(out, "downloads/just-expressions");
+fs.mkdirSync(justExpressionsOut, {recursive:true});
+const justExpressionsCards = (await Promise.all(allCardVersions.map(async ({mc, format}) => {
+  if (!justExpressionsVersions.some(v => v.mc === mc)) {
+    return `<div class="ver locked just-expressions-unavailable" aria-label="Minecraft ${mc}: Just Expressions test ZIP not included in the supplied archive">
+      <span class="tool-head"><span class="tool-ic" aria-hidden="true">${ICON.eye}</span><span><b>${mc}</b><small>Just Expressions test</small></span></span>
+      <span class="tags"><i>format ${format}</i><i class="coming-soon">No ZIP in archive</i></span>
+    </div>`;
+  }
+  const file = `JustExpressions-FreshMoves-glasses-${mc}.zip`;
+  const entry = uploadedPacks.file(file);
+  if (!entry) throw new Error(`Missing Just Expressions pack: ${file}`);
+  const data = await entry.async("nodebuffer");
+  const pack = await JSZip.loadAsync(data, {checkCRC32: true});
+  const meta = pack.file("pack.mcmeta");
+  if (!meta || JSON.parse(await meta.async("string")).pack?.pack_format !== format) throw new Error(`Incorrect pack format: ${file}`);
+  fs.writeFileSync(path.join(justExpressionsOut, file), data);
+  const href = `downloads/just-expressions/${file}?v=${createHash("sha256").update(data).digest("hex").slice(0, 12)}`;
+  return `<a class="ver just-expressions-pack-card" href="${href}" download aria-label="Download Just Expressions and Fresh Moves glasses test ZIP for Minecraft ${mc}, format ${format}">
+    <span class="tool-head"><span class="tool-ic" aria-hidden="true">${ICON.eye}</span><span><b>${mc}</b><small>Just Expressions test</small></span></span>
+    <span class="tags"><i>format ${format}</i><i class="dl">${ICON.down} ZIP</i></span>
+  </a>`;
+}))).join("\n");
 
 const skinVersionLinks = skinRelease.versions.map((version) => {
   const mc = esc(version);
@@ -1666,16 +1771,15 @@ write("minecraft-skins/index.html", page({
 </main>`,
 }));
 
-// A standalone watch page for the existing background video. The character and
-// lettering on the homepage are separate layers, not part of this silent clip.
+// Keep the existing standalone watch page for the former banner background video.
 write("watch/banner/index.html", page({
   title: "Fresh Moves Fix banner background animation",
   active: "home", depth: 2,
-  description: "Watch the short, silent animated background used in the Fresh Moves Fix website banner.",
+  description: "Watch the short, silent animated background previously used in the Fresh Moves Fix website banner.",
   body: `<main class="wrap watch-page" id="main">
-    <header class="watch-heading"><span class="home-eyebrow">FRESH MOVES FIX VIDEO</span><h1>Banner background animation</h1><p>Watch the short, silent background animation used in the Fresh Moves Fix website banner.</p></header>
+    <header class="watch-heading"><span class="home-eyebrow">FRESH MOVES FIX VIDEO</span><h1>Banner background animation</h1><p>Watch the short, silent background animation previously used in the Fresh Moves Fix website banner.</p></header>
     <video class="watch-video" controls playsinline preload="metadata" width="960" height="360" poster="../../fresh-moves-banner-poster.png" src="../../fresh-moves-banner.mp4" data-music-ignore aria-label="Fresh Moves Fix banner background animation">Your browser cannot play this video. <a href="../../fresh-moves-banner.mp4">Download the silent MP4</a>.</video>
-    <p class="watch-caption">An eight-second silent loop of moving squares. The character, iron ingot and text on the homepage are separate layers and are not part of this video.</p>
+    <p class="watch-caption">An eight-second silent loop of moving squares. The former banner’s character and text were separate layers and are not part of this video.</p>
     <p><a class="btn ghost" href="../../">${ICON.home} Back to Fresh Moves Fix</a></p>
   </main>`,
 }));
@@ -1717,25 +1821,7 @@ write("index.html", page({
   </div>
 </div>
 
-<section class="fresh-video-banner" aria-label="Fresh Moves Fix animated banner">
-  <video id="fresh-banner-video" data-src="fresh-moves-banner.mp4?v=${ver("fresh-moves-banner.mp4")}" muted loop playsinline preload="none" aria-hidden="true" data-music-ignore></video>
-  <div class="fresh-video-banner-content">
-    <div class="fresh-banner-art" aria-hidden="true">
-      <svg class="fresh-banner-ingot" viewBox="0 0 64 48" shape-rendering="crispEdges"><path fill="#252c32" d="M13 5h42v5h5v7l-7 24H5v-7L13 10z"/><path fill="#687982" d="M13 30h43l-3 9H7z"/><path fill="#9caeb5" d="M14 9h39l5 7-5 14H9l3-14z"/><path fill="#e1edef" d="M16 11h35l3 5-4 3H15l-3-3z"/><path fill="#bed0d4" d="M12 19h39l-3 8H10z"/><path class="fresh-ingot-shine" fill="#f5ffff" d="M17 12h24v3H16z"/></svg>
-      <div class="fresh-banner-head-frame">
-        <video id="fresh-banner-head" class="fresh-banner-head" data-src="fresh-banner-head.mp4?v=${ver("fresh-banner-head.mp4")}" poster="fresh-banner-head-poster.png?v=${ver("fresh-banner-head-poster.png")}" muted loop playsinline preload="none" data-music-ignore></video>
-        <svg class="fresh-banner-expression" viewBox="0 0 384 384" shape-rendering="crispEdges" focusable="false" aria-hidden="true">
-          <path class="fresh-brow fresh-brow-left" fill="#32180c" d="M77 140h49v-4h20v14H77z"/>
-          <path class="fresh-brow fresh-brow-right" fill="#32180c" d="M215 136h20v4h51v10h-71z"/>
-          <path class="fresh-mouth" fill="#32140f" d="M154 265h44v6h-5v8h-34v-8h-5z"/>
-        </svg>
-      </div>
-    </div>
-    <div class="fresh-banner-copy"><span class="fresh-banner-kicker">A LITTLE MORE LIFE</span><h2>Fresh Moves <span>Fix</span></h2><p>Made for Minecraft. Built for expression.</p></div>
-  </div>
-  <button class="fresh-banner-motion" id="fresh-banner-motion" type="button" hidden>Play animation</button>
-</section>
-<p class="banner-watch-link"><a href="watch/banner/">Watch the banner background animation</a></p>
+
 
 <div class="owner-profiles" aria-label="Owner profiles">
   <aside class="owner-profile" aria-label="lie_kg owner profile">
@@ -1744,7 +1830,6 @@ write("index.html", page({
     <span class="home-eyebrow">OWNER PROFILE</span>
     <h2>lie_kg</h2>
     <p>Owner of Fresh Moves Fix</p>
-    <small id="owner-skin-status" class="owner-skin-status">Custom skin</small>
   </aside>
   <aside class="owner-profile" aria-label="dudualt co-owner profile">
     <img id="dudualt-fallback" class="owner-profile-image owner-steve-fallback" src="pack.png" alt="Fresh Moves Fix pack icon" width="120" height="120">
@@ -1752,10 +1837,8 @@ write("index.html", page({
     <span class="home-eyebrow">CO-OWNER PROFILE</span>
     <h2>dudualt</h2>
     <p>Co-Owner</p>
-    <small id="dudualt-skin-status" class="owner-skin-status">Saved fallback image</small>
   </aside>
 </div>
-<p class="owner-skin-note">lie_kg uses a custom skin. dudualt's Minecraft Java skin is loaded from mc-heads.net when available; a saved fallback is shown otherwise. The service may cache skins.</p>
 
 <section class="home-section">
   <div class="note"><strong>Beta.</strong> Blinking and moving eyes have worked in a player’s game; other features and versions still need testing. On Minecraft 1.21.4 and newer the cape and elytra may not be animated.</div>
@@ -1786,6 +1869,28 @@ write("index.html", page({
 
 <section id="download" class="home-section">
   <div class="home-heading"><div><span class="home-eyebrow">READY TO PLAY?</span><h2>${ICON.down} Download</h2></div><p>Choose the pack and version that fit your game.</p></div>
+  <div class="text-card glasses-test-download" id="glasses-test-download">
+    <h3>Glasses fix — test build</h3>
+    <p>This universal Fresh Moves Fix pack includes the eyebrow layer adjustment for glasses. It has passed model and build checks, but <strong>has not been tested in Minecraft</strong>. Back up your files and use this instead of, not alongside, another copy of the pack.</p>
+    <p><a class="btn" href="${glassesTestPath}?v=${glassesTestVer}" download>${ICON.down} Download universal glasses test ZIP</a> <a class="btn ghost" href="guides/fix-glasses-over-eyebrows/">Read the glasses guide</a></p>
+    <p>Or choose the test ZIP for your exact Minecraft version below.</p>
+  </div>
+  <div class="versions" id="glasses-version-cards" aria-label="Glasses-fix test downloads by Minecraft version">
+${glassesVersionCards}
+  </div>
+  <section class="just-expressions-packs" aria-labelledby="just-expressions-packs-title">
+    <div class="text-card">
+      <h3 id="just-expressions-packs-title">Just Expressions + Fresh Moves — glasses-fix tests</h3>
+      <p>These are separate glasses-fix test packs from the Blockbench project, not Fresh Moves Fix builds. Each card downloads its matching ZIP from the supplied <a href="https://github.com/BT-Studio-dev/Fresh-Moves-Fix/blob/3b2c0f736a8638ccc7968139cd7a6918163faee2/just-expressions-fresh-moves-glasses%20(1).zip" rel="noopener noreferrer">18-pack archive</a>. They have not been tested in Minecraft by this project; verify that compatible mods and your exact game version are supported before use. Use only one conflicting resource pack at a time.</p>
+      <p>Choose the exact version listed and place the downloaded ZIP in your resourcepacks folder. Versions marked “No ZIP in archive” do not have a matching file in the supplied archive. The source pack instructions require EMF and ETF, with ETF’s “Allow skin transparency” set to “All skins”; check that compatible mod versions exist for your game.</p>
+      <p>Just Expressions by <a href="https://github.com/IthanMendoza/Just-Expressions" rel="noopener noreferrer">IthanMendoza</a> · Fresh Moves by <a href="https://github.com/IthanMendoza/Fresh-Moves" rel="noopener noreferrer">IthanMendoza</a> · <a href="https://github.com/BT-Studio-dev/blockbench-windows-7-64-bit/tree/${justExpressionsCommit}/fresh-moves-glasses" rel="noopener noreferrer">Test pack source</a></p>
+    </div>
+    <div class="versions" id="just-expressions-packs-cards" aria-label="Just Expressions and Fresh Moves test downloads by Minecraft version">
+${justExpressionsCards}
+    </div>
+  </section>
+  <h3>Previous release downloads</h3>
+  <p>The cards below download the published v${esc(version)} release files from GitHub. They do not include the glasses-fix test adjustment above. Choose the universal pack or a card matching your Minecraft version.</p>
   <a class="card eyes-download-card full-download-card" href="${dl("Fresh-Moves-Fix.zip")}">
     <span class="eyes-download-icon" aria-hidden="true">${ICON.box}</span>
     <span class="eyes-download-copy"><b>Fresh Moves Fix</b><small>Player animations, animated eyes and emotes</small><span class="eyes-download-meta">Java resource pack · All supported versions · ZIP</span></span>
@@ -1810,7 +1915,7 @@ write("index.html", page({
   })()</script>
   <p>One zip for every supported version. Or pick the zip labelled for your Minecraft version:</p>
   </div>
-  <div class="versions">
+  <div class="versions" id="released-version-cards" aria-label="Published release downloads by Minecraft version">
 ${versionLinks}
   </div>
   <a class="card go release-all" href="${REPO}/releases" target="_blank" rel="noopener noreferrer">
@@ -1818,6 +1923,10 @@ ${versionLinks}
     <i aria-hidden="true">${ICON.ext}</i>
   </a>
 </section>
+
+<div class="home-section">
+${glowDownloadsSection}
+</div>
 
 <section id="minecraft-skins-download" class="home-section">
   <div class="text-card">
@@ -1848,13 +1957,14 @@ ${versionLinks}
 </main>
 <script src="player.js?v=${ver("player.js")}"></script>
 <script src="owner-profiles.bundle.js?v=${ver("owner-profiles.js")}"></script>
-<script src="video-banner.js?v=${ver("video-banner.js")}"></script>`,
+<script src="glowing-eyes-downloads.js?v=${ver("glowing-eyes-downloads.js")}"></script>
+`,
 }));
 
 // Build from the pages actually written, so guide additions stay in sync.
 fs.writeFileSync(path.join(out, "robots.txt"), `User-agent: *\nAllow: /\n\nSitemap: ${SITE}sitemap.xml\n`);
 fs.writeFileSync(path.join(out, "sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:video="http://www.google.com/schemas/sitemap-video/1.1">\n${sitemapUrls.sort().map(url => {
-  const video = url === SITE + "watch/banner/" ? `<video:video><video:thumbnail_loc>${SITE}fresh-moves-banner-poster.png</video:thumbnail_loc><video:title>Fresh Moves Fix banner background animation</video:title><video:description>Short silent animated background used in the Fresh Moves Fix website banner.</video:description><video:content_loc>${SITE}fresh-moves-banner.mp4</video:content_loc><video:duration>8</video:duration></video:video>` : "";
+  const video = url === SITE + "watch/banner/" ? `<video:video><video:thumbnail_loc>${SITE}fresh-moves-banner-poster.png</video:thumbnail_loc><video:title>Fresh Moves Fix banner background animation</video:title><video:description>Short silent animated background previously used in the Fresh Moves Fix website banner.</video:description><video:content_loc>${SITE}fresh-moves-banner.mp4</video:content_loc><video:duration>8</video:duration></video:video>` : "";
   return `  <url><loc>${esc(url)}</loc>${video}</url>`;
 }).join("\n")}\n</urlset>\n`);
 

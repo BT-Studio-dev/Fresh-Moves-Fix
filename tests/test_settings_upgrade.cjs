@@ -14,8 +14,9 @@ assert(!full.disabled && !quick.disabled); full.checked=true; change(full);
 assert(root.classList.contains('fmf-glass-blur') && quick.checked); assert.equal(w.localStorage.getItem('fmf-glass-blur'),'1');
 quick.checked=false; change(quick); assert(!root.classList.contains('fmf-glass-blur') && !full.checked); assert.equal(w.localStorage.getItem('fmf-glass-blur'),'0');
 for(const theme of ['light','dark','minecraft']) { const radio=d.querySelector('input[name="theme"][value="'+theme+'"]'); assert(radio,theme); radio.checked=true; change(radio); assert.equal(root.getAttribute('data-theme'),theme); }
-const banner=d.querySelector('#tab-appearance [data-fmf-banner]'), guide=d.querySelector('#tab-appearance [data-fmf-guide-video]');
-banner.checked=false; change(banner); assert.equal(w.localStorage.getItem('fmf-banner-motion'),'off'); assert(!d.querySelector('.fmf-settings [data-fmf-banner]').checked);
+const guide=d.querySelector('#tab-appearance [data-fmf-guide-video]');
+assert(!d.querySelector('[data-fmf-banner]'), 'removed banner has no settings toggle');
+w.localStorage.setItem('fmf-banner-motion', 'off'); // legacy preference is still cleared by reset
 guide.checked=false; change(guide); assert.equal(w.localStorage.getItem('fmf-guide-video'),'off'); assert(!d.querySelector('.fmf-settings [data-fmf-guide-video]').checked);
 w.localStorage.setItem('fmf-song','left'); w.localStorage.setItem('my-saved-project','keep'); w.localStorage.setItem('fmf-live-sky-location-v1','private');
 d.cookie='fmf-theme=minecraft; path=/';

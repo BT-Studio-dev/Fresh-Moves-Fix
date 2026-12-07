@@ -1,0 +1,14 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),{JSDOM}=require('../website/node_modules/jsdom');
+const html=fs.readFileSync('website/public/index.html','utf8'),script=fs.readFileSync('website/glowing-eyes-downloads.js','utf8');
+const sample=Array.from({length:45},(_,i)=>({id:`ID${i}`,project_id:'9i2aYUyi',status:'listed',version_number:`2.${i}`,version_type:'release',date_published:'2026-01-01',game_versions:['26.3'],loaders:['fabric'],files:[{primary:true,filename:`mod${i}.jar`,url:`https://cdn.modrinth.com/data/9i2aYUyi/versions/ID${i}/mod${i}.jar`}]}));
+const tick=()=>new Promise(r=>setTimeout(r,0));
+(async()=>{const dom=new JSDOM(html,{url:'https://example.test/',runScripts:'outside-only'}),w=dom.window,d=w.document,$=id=>d.getElementById(id);
+ w.fetch=async()=>({ok:true,json:async()=>sample});w.eval(script);await tick();await tick();
+ const set=(id,v)=>{$(id).value=v;$(id).dispatchEvent(new w.Event('change',{bubbles:true}));};
+ set('glow-game-version','26.3');set('glow-loader','fabric');assert(!$('glow-build-label').hidden);assert.equal($('glow-build').options.length,46);assert.match($('glow-versions-status').textContent,/46 matching builds/);assert.equal($('glow-download-selected').href,'https://cdn.modrinth.com/data/9i2aYUyi/versions/ID0/mod0.jar');
+ set('glow-build','official-ID44');assert.equal($('glow-download-selected').href,'https://cdn.modrinth.com/data/9i2aYUyi/versions/ID44/mod44.jar');
+ set('glow-build','experimental-26.3-fabric');assert.match($('glow-download-selected').href,/26.3-experimental.jar$/);assert.match($('glow-build-info').textContent,/Unofficial experimental/);assert($('glow-selected-details').hidden);
+ set('glow-loader','neoforge');assert($('glow-build-label').hidden);assert.match($('glow-download-selected').href,/neoforge-26.3/);
+ set('glow-loader','forge');assert($('glow-download-selected').hidden);assert(!$('glow-download-selected').hasAttribute('href'));assert($('glow-build-info').hidden);
+ assert(!$('glow-version-list')&&!$('glow-show-more'));dom.window.close();console.log('Matching build menu retains all releases, labels experimental builds and clears stale links');
+})().catch(e=>{console.error(e);process.exitCode=1;});

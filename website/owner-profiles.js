@@ -4,11 +4,10 @@ import { loadSkinToCanvas, inferModelType } from 'skinview-utils';
 // after a successful lookup; failures keep the saved fallback.
 (function () {
   if (!window.FMFPlayer) return;
-  function setup(name, canvasId, fallbackId, statusId, savedSkin, savedLabel) {
+  function setup(name, canvasId, fallbackId, savedSkin) {
     const canvas = document.getElementById(canvasId);
     const fallback = document.getElementById(fallbackId);
-    const status = document.getElementById(statusId);
-    if (!canvas || !fallback || !status || !savedSkin) return;
+    if (!canvas || !fallback || !savedSkin) return;
     let liveRendered = false;
     function load(url, live) {
       const image = new Image();
@@ -31,7 +30,6 @@ import { loadSkinToCanvas, inferModelType } from 'skinview-utils';
           context.clearRect(0, 0, canvas.width, canvas.height);
           context.drawImage(output, 0, 0);
           canvas.hidden = false; fallback.hidden = true;
-          status.textContent = live ? 'Skin from mc-heads.net' : savedLabel;
           if (live) liveRendered = true;
         } catch (_) {
           if (viewer) viewer.dispose();
@@ -44,6 +42,6 @@ import { loadSkinToCanvas, inferModelType } from 'skinview-utils';
   }
   const owner = document.getElementById('owner-model');
   const steve = document.getElementById('dudualt-model');
-  if (owner) setup(null, 'owner-model', 'owner-fallback', 'owner-skin-status', owner.getAttribute('data-skin'), 'Custom skin');
-  if (steve) setup('dudualt', 'dudualt-model', 'dudualt-fallback', 'dudualt-skin-status', steve.getAttribute('data-skin'), 'Saved fallback skin');
+  if (owner) setup(null, 'owner-model', 'owner-fallback', owner.getAttribute('data-skin'));
+  if (steve) setup('dudualt', 'dudualt-model', 'dudualt-fallback', steve.getAttribute('data-skin'));
 })();

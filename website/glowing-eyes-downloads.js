@@ -1,122 +1,110 @@
 // Official Modrinth releases and separately labeled FMF experimental JARs.
-// This browser never reads or changes the editor's skin or presets.
+// The download menu never reads or changes the editor's skin or presets.
 (function () {
   const $ = id => document.getElementById(id);
   const root = $('glowing-eyes-downloads');
-  if (!root || !$('glow-version-list')) return;
+  if (!root || !$('glow-build')) return;
   const isCurrent = () => $('glowing-eyes-downloads') === root;
   const endpoint = 'https://api.modrinth.com/v2/project/9i2aYUyi/version';
   const loaders = { fabric: 'Fabric', quilt: 'Quilt', neoforge: 'NeoForge', forge: 'Forge' };
-  // Build metadata is embedded in the generated page after checksum verification.
-  let experimental = [];
-  try {
-    const data = JSON.parse(root.dataset.experimentalBuilds || '[]');
-    if (Array.isArray(data)) experimental = data.filter(v => v && /^(fabric|neoforge)$/.test(v.loader) && /^\d+(?:\.\d+){1,2}$/.test(v.game) && v.file === `glowing-eyes-fmf-${v.loader}-${v.game}-experimental.jar` && /^[a-f0-9]{64}$/.test(v.sha256));
-  } catch (_) {}
-  let versions = [], games = [], supportedGames = new Set(), request = 0, state = 'loading';
-  let projectGames = [];
-  try { const data = JSON.parse($('glow-version-filters').dataset.projectGameVersions || '[]'); if (Array.isArray(data)) projectGames = data.filter(x => typeof x === 'string' && /^\d+(?:\.\d+){1,2}$/.test(x)); } catch (_) {}
-  const status = message => { $('glow-versions-status').textContent = message; };
-  const make = (tag, text, cls) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
-  function trustedFile(version) {
-    if (!/^[a-zA-Z0-9]+$/.test(version.id || '')) return null;
-    const file = Array.isArray(version.files) && version.files.find(f => f && f.primary === true);
+  const parse = (text, fallback) => { try { return JSON.parse(text); } catch (_) { return fallback; } };
+  const rawExperimental = parse(root.dataset.experimentalBuilds || '[]', []);
+  const experimental = Array.isArray(rawExperimental) ? rawExperimental.filter(v => v && /^(fabric|neoforge)$/.test(v.loader) && /^\d+(?:\.\d+){1,2}$/.test(v.game) && v.file === `glowing-eyes-fmf-${v.loader}-${v.game}-experimental.jar` && /^[a-f0-9]{64}$/.test(v.sha256)) : [];
+  const rawGames = parse($('glow-version-filters').dataset.projectGameVersions || '[]', []);
+  const projectGames = Array.isArray(rawGames) ? rawGames.filter(x => typeof x === 'string' && /^\d+(?:\.\d+){1,2}$/.test(x)) : [];
+  const pinnedData = parse(root.dataset.pinnedBuilds || '[]', []);
+  const pinned = Array.isArray(pinnedData) ? pinnedData.flatMap(a => {
+    const platforms = a.loader === 'Fabric / Quilt' ? ['fabric','quilt'] : a.loader === 'NeoForge' ? ['neoforge'] : [];
+    try {
+      const url = new URL(a.url), detail = new URL(a.versionPage);
+      if (!platforms.length || url.protocol !== 'https:' || url.hostname !== 'cdn.modrinth.com' || !/^\/data\/9i2aYUyi\/versions\/[a-zA-Z0-9]+\/[^/]+\.jar$/.test(url.pathname) || detail.protocol !== 'https:' || detail.hostname !== 'modrinth.com' || !/^\/mod\/glowing-eyes\/version\/[a-zA-Z0-9]+$/.test(detail.pathname)) return [];
+      return [{ id:`pinned-${platforms[0]}`, number:'2.1.3', type:'pinned', date:'', gameVersions:['1.21.11'], platforms, file:{url:url.href, filename:a.filename}, detail:detail.href }];
+    } catch (_) { return []; }
+  }) : [];
+  let versions = [], games = [], request = 0, state = 'loading', matches = [];
+  const make = (tag, text) => { const e = document.createElement(tag); e.textContent = text; return e; };
+  function trustedFile(v) {
+    if (!/^[a-zA-Z0-9]+$/.test(v.id || '')) return null;
+    const file = Array.isArray(v.files) && v.files.find(f => f && f.primary === true);
     if (!file || typeof file.filename !== 'string' || !/\.jar$/i.test(file.filename)) return null;
     try {
       const url = new URL(file.url);
-      if (url.protocol !== 'https:' || url.hostname !== 'cdn.modrinth.com' || !url.pathname.startsWith(`/data/9i2aYUyi/versions/${version.id}/`)) return null;
-      return { url: url.href, filename: file.filename };
+      if (url.protocol !== 'https:' || url.hostname !== 'cdn.modrinth.com' || !url.pathname.startsWith(`/data/9i2aYUyi/versions/${v.id}/`)) return null;
+      return {url:url.href, filename:file.filename};
     } catch (_) { return null; }
   }
   function normalize(raw) {
     if (!Array.isArray(raw)) throw new Error('Invalid response');
     return raw.flatMap(v => {
       if (!v || v.project_id !== '9i2aYUyi' || v.status !== 'listed') return [];
-      const file = trustedFile(v), gameVersions = Array.isArray(v.game_versions) ? v.game_versions.filter(x => typeof x === 'string' && /^\d+(?:\.\d+){1,2}$/.test(x)) : [];
-      const platforms = Array.isArray(v.loaders) ? v.loaders.filter(x => Object.prototype.hasOwnProperty.call(loaders, x)) : [];
+      const file=trustedFile(v), gameVersions=Array.isArray(v.game_versions) ? v.game_versions.filter(x => typeof x === 'string' && /^\d+(?:\.\d+){1,2}$/.test(x)) : [];
+      const platforms=Array.isArray(v.loaders) ? v.loaders.filter(x => Object.prototype.hasOwnProperty.call(loaders,x)) : [];
       if (!file || !gameVersions.length || !platforms.length || typeof v.version_number !== 'string') return [];
-      return [{ id: v.id, number: v.version_number, type: ['release','beta','alpha'].includes(v.version_type) ? v.version_type : 'unknown', date: /^\d{4}-\d{2}-\d{2}/.test(v.date_published || '') ? v.date_published.slice(0,10) : '', gameVersions, platforms, file }];
+      return [{id:v.id, number:v.version_number, type:['release','beta','alpha'].includes(v.version_type) ? v.version_type : 'unknown', date:/^\d{4}-\d{2}-\d{2}/.test(v.date_published || '') ? v.date_published.slice(0,10) : '', gameVersions, platforms, file, detail:`https://modrinth.com/mod/glowing-eyes/version/${encodeURIComponent(v.id)}`}];
     }).sort((a,b) => b.date.localeCompare(a.date));
   }
   function compareGame(a,b) {
-    const av=a.split('.').map(Number), bv=b.split('.').map(Number);
-    for (let i=0;i<Math.max(av.length,bv.length);i++) if ((av[i]||0)!==(bv[i]||0)) return (bv[i]||0)-(av[i]||0);
+    const av=a.split('.').map(Number),bv=b.split('.').map(Number);
+    for(let i=0;i<Math.max(av.length,bv.length);i++) if((av[i]||0)!==(bv[i]||0)) return (bv[i]||0)-(av[i]||0);
     return a.localeCompare(b);
   }
-  function updateGameOptions() {
-    const sel=$('glow-game-version'), selected=sel.value, query=$('glow-version-search').value.trim().toLowerCase();
-    sel.replaceChildren(); const all=make('option','All game versions'); all.value=''; sel.appendChild(all);
-    const shown=games.filter(g=>g.toLowerCase().includes(query));
-    for (const game of shown) {
-      const builds=experimental.filter(v=>v.game===game);
-      let label=game;
-      if (builds.length) label += ` — experimental ${builds.map(v=>loaders[v.loader]).join(' / ')} build${builds.length === 1 ? '' : 's'}`;
-      if (state === 'ready' && !supportedGames.has(game)) label += ' (no official release)';
-      const option=make('option',label); option.value=game; sel.appendChild(option);
-    }
-    if (shown.includes(selected)) sel.value=selected;
-    return query && !shown.length;
+  function updateGames() {
+    const sel=$('glow-game-version'), selected=sel.value;
+    games=[...new Set([...projectGames,...versions.flatMap(v=>v.gameVersions),...experimental.map(v=>v.game),...pinned.flatMap(v=>v.gameVersions)])].sort(compareGame);
+    sel.replaceChildren(); const first=make('option','Choose game version'); first.value=''; sel.append(first);
+    for(const game of games) { const option=make('option',game); option.value=game; sel.append(option); }
+    if(games.includes(selected)) sel.value=selected;
   }
-  function rebuildGames() { games=[...new Set([...projectGames,...supportedGames,...experimental.map(v=>v.game)])].sort(compareGame); }
+  function showSelected() {
+    const chosen=matches.find(v=>v.key===$('glow-build').value), download=$('glow-download-selected'), detail=$('glow-selected-details'), info=$('glow-build-info');
+    download.hidden=!chosen; detail.hidden=true; info.hidden=!chosen;
+    download.removeAttribute('href'); download.removeAttribute('download');
+    if (!chosen) { info.textContent=''; return; }
+    download.href=chosen.file.url;
+    if (chosen.experimental) {
+      download.download=chosen.file.filename;
+      info.textContent=`Unofficial experimental ${loaders[chosen.experimental.loader]} for Minecraft ${chosen.experimental.game} · Java ${chosen.experimental.java}. Not tested in Minecraft; back up your files.${chosen.experimental.neo ? ` Requires NeoForge ${chosen.experimental.neo}.` : ''} SHA-256: ${chosen.experimental.sha256}`;
+    } else {
+      info.textContent=`${chosen.type==='pinned' ? 'Pinned official fallback' : `Official ${chosen.type}`} · Glowing Eyes ${chosen.number}${chosen.date ? ` · ${chosen.date}` : ''} · ${chosen.platforms.map(x=>loaders[x]).join(' / ')}. Check the official version details for requirements.`;
+      detail.href=chosen.detail; detail.hidden=false;
+    }
+  }
   function render() {
     if (!isCurrent()) return;
-    const noGame=updateGameOptions(), search=$('glow-version-search').value.trim().toLowerCase(), selected=$('glow-game-version').value, loader=$('glow-loader').value;
-    const matchesGame = gs => (!selected || gs.includes(selected)) && (!search || gs.some(g=>g.toLowerCase().includes(search)));
-    const matching=versions.filter(v => matchesGame(v.gameVersions) && (!loader || v.platforms.includes(loader)));
-    const builds=experimental.filter(v => matchesGame([v.game]) && (!loader || loader === (v.loader || 'fabric')));
-    const list=$('glow-version-list'); list.replaceChildren();
-    for (const v of builds) {
-      const platform=loaders[v.loader || 'fabric'];
-      const card=make('article',null,'glow-version-row glow-version-experimental');
-      card.append(make('strong','Unofficial experimental Glowing Eyes'), make('span',`${v.game} · ${platform} · Java ${v.java}`, 'glow-version-meta'), make('small','Compiled and checked for basic metadata only. Not tested in Minecraft; back up your files.'));
-      if (v.neo) card.append(make('small',`Requires NeoForge ${v.neo} for Minecraft ${v.game}.`));
-      const actions=make('div',null,'glow-version-actions');
-      const download=make('a','Download JAR','btn');
-      download.href=`../downloads/glowing-eyes/${v.file}`;
-      download.download=v.file;
-      download.setAttribute('aria-label',`Download experimental ${platform} JAR for Minecraft ${v.game}`);
-      actions.append(download);
-      card.append(make('small', `SHA-256: ${v.sha256}`));
-      card.append(actions); list.append(card);
+    const game=$('glow-game-version').value, loader=$('glow-loader').value, build=$('glow-build'), selected=build.value;
+    const official=state==='error' ? pinned : versions;
+    matches = game && loader ? [
+      ...official.filter(v=>v.gameVersions.includes(game)&&v.platforms.includes(loader)).map(v=>({...v,key:`official-${v.id}`})),
+      ...experimental.filter(v=>v.game===game&&v.loader===loader).map(v=>({key:`experimental-${v.game}-${v.loader}`, experimental:v, file:{url:`../downloads/glowing-eyes/${v.file}`,filename:v.file}}))
+    ] : [];
+    build.replaceChildren();
+    for(const v of matches) {
+      const label=v.experimental ? `Unofficial experimental · ${loaders[v.experimental.loader]} · Java ${v.experimental.java}` : `${v.type==='pinned' ? 'Official pinned' : `Official ${v.type}`} · ${v.number}${v.date ? ` · ${v.date}` : ''}`;
+      const option=make('option',label); option.value=v.key; build.append(option);
     }
-    for (const v of matching) {
-      const card=make('article',null,'glow-version-row');
-      card.append(make('strong',`Glowing Eyes ${v.number}`),make('span',`${v.gameVersions.join(', ')} · ${v.platforms.map(x=>loaders[x]).join(' / ')}`,'glow-version-meta'));
-      const extra=[v.type, v.date].filter(Boolean).join(' · '); if (extra) card.append(make('small',extra));
-      const actions=make('div',null,'glow-version-actions');
-      const download=make('a','Download JAR','btn'); download.href=v.file.url; download.rel='noopener noreferrer'; download.setAttribute('aria-label',`Download ${v.file.filename}`);
-      const detail=make('a','Version details'); detail.href=`https://modrinth.com/mod/glowing-eyes/version/${encodeURIComponent(v.id)}`; detail.rel='noopener noreferrer';
-      actions.append(download, detail); card.append(actions); list.append(card);
-    }
-    const fallback=$('glow-version-fallback');
-    let fallbackCount=0;
-    fallback.querySelectorAll('[data-glow-fallback-loaders]').forEach(option => {
-      const visible=state === 'error' && matchesGame(['1.21.11']) && (!loader || option.dataset.glowFallbackLoaders.split(' ').includes(loader));
-      option.hidden=!visible; if (visible) fallbackCount++;
-    });
-    fallback.hidden=!fallbackCount;
-    if (state === 'loading') { status('Loading official Modrinth versions; experimental builds are shown separately.'); return; }
-    const official=state === 'error' ? 'Official version list unavailable; retry or use the matching pinned 1.21.11 links below.' : `${matching.length} official ${matching.length === 1 ? 'release' : 'releases'} found.`;
-    const count=`${builds.length} experimental ${builds.length === 1 ? 'build' : 'builds'} shown.`;
-    status(noGame || (!matching.length && !builds.length && !fallbackCount) ? `${official} No builds match these filters. Check the game version and platform.` : `${official} ${count} Check each version's requirements.`);
+    if(matches.some(v=>v.key===selected)) build.value=selected;
+    $('glow-build-label').hidden=matches.length<2;
+    showSelected();
+    const prefix=state==='error' ? 'Official version list unavailable; pinned 1.21.11 downloads and experimental builds remain available. ' : state==='loading' ? 'Loading official Modrinth versions. ' : '';
+    $('glow-versions-status').textContent=prefix+(!game || !loader ? 'Choose a game version and platform.' : matches.length ? `${matches.length} matching ${matches.length===1 ? 'build' : 'builds'} found.${matches.length>1 ? ' Select a build, then download.' : ' Download the selected JAR.'}` : state==='loading' ? 'Checking for official builds…' : state==='error' ? 'No available offline builds match; retry to check official releases.' : 'No builds match this game version and platform.');
   }
   async function load() {
-    const token=++request, retry=$('glow-versions-retry'); retry.hidden=true; state='loading'; render();
+    const token=++request, retry=$('glow-versions-retry'); retry.hidden=true; state='loading'; versions=[]; updateGames(); render();
     const controller=new AbortController(), timeout=setTimeout(()=>controller.abort(),12000);
     try {
       const response=await fetch(endpoint,{signal:controller.signal});
-      if (!response.ok) throw new Error('Request failed');
-      const result=normalize(await response.json()); if (token!==request || !isCurrent()) return;
-      if (!result.length) throw new Error('No usable releases');
-      versions=result; supportedGames=new Set(result.flatMap(v=>v.gameVersions)); state='ready'; rebuildGames(); render();
+      if(!response.ok) throw new Error('Request failed');
+      const result=normalize(await response.json()); if(token!==request || !isCurrent()) return;
+      if(!result.length) throw new Error('No usable releases');
+      versions=result; state='ready'; updateGames(); render();
     } catch (_) {
-      if (token!==request || !isCurrent()) return;
-      versions=[]; supportedGames=new Set(); state='error'; rebuildGames(); retry.hidden=false; render();
+      if(token!==request || !isCurrent()) return;
+      versions=[]; state='error'; updateGames(); retry.hidden=false; render();
     } finally { clearTimeout(timeout); }
   }
-  $('glow-version-search').addEventListener('input',render);
   $('glow-game-version').addEventListener('change',render);
   $('glow-loader').addEventListener('change',render);
+  $('glow-build').addEventListener('change',showSelected);
   $('glow-versions-retry').addEventListener('click',load);
-  rebuildGames(); $('glow-version-filters').hidden=false; load();
+  updateGames(); $('glow-version-filters').hidden=false; load();
 })();

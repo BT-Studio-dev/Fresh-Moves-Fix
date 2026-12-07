@@ -52,7 +52,6 @@
     '<div class="fmf-setting-row fmf-option"><span><b>Text size</b><small>Make text easier to read</small></span><select aria-label="Text size" data-fmf-size><option value="normal">Normal</option><option value="large">Large</option></select></div>' +
     '<label class="fmf-option fmf-switch"><span><b>High contrast</b><small>Stronger text and borders</small></span><input type="checkbox" data-fmf-contrast></label>' +
     '<label class="fmf-option fmf-switch"><span><b>Reduce motion</b><small>Minimize animations</small></span><input type="checkbox" data-fmf-motion></label>' +
-    '<label class="fmf-option fmf-switch"><span><b>Banner animation</b><small>Play the silent head and banner videos</small></span><input type="checkbox" data-fmf-banner></label>' +
     '<label class="fmf-option fmf-switch"><span><b>Guide video playback</b><small>Enable video controls in guides</small></span><input type="checkbox" data-fmf-guide-video></label>' +
     '<p class="fmf-hint">Settings are saved on this device. Your existing site settings remain available.</p>';
   body.appendChild(panel);
@@ -74,16 +73,6 @@
   sizeSelect.value = savedSize === "large" ? "large" : "normal";
   contrast.checked = saved("fmf-extra-contrast","0") === "1";
   motion.checked = saved("fmf-extra-motion", reduce ? "1" : "0") === "1";
-  var bannerControls = document.querySelectorAll("[data-fmf-banner]");
-  bannerControls.forEach(function (control) {
-    control.checked = saved("fmf-banner-motion", "on") !== "off";
-    control.addEventListener("change", function () {
-      var enabled = control.checked;
-      store("fmf-banner-motion", enabled ? "on" : "off");
-      bannerControls.forEach(function (other) { other.checked = enabled; });
-      document.dispatchEvent(new CustomEvent("fmf-banner-motion-change", { detail: { enabled: enabled } }));
-    });
-  });
   var videoControls = document.querySelectorAll("[data-fmf-guide-video]");
   videoControls.forEach(function (control) {
     control.checked = saved("fmf-guide-video", "on") !== "off";

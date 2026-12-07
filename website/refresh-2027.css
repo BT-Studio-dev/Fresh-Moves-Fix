@@ -13,6 +13,16 @@ header.top nav a.on { box-shadow: inset 0 -2px 0 var(--accent); }
 footer { border-color: var(--edition-border); }
 footer .design-edition { color: var(--muted); font-size: .8rem; letter-spacing: .02em; margin: 12px 0 0; }
 
+/* Keep the third-party test downloads visually separate from our pack. */
+.just-expressions-packs { margin: 28px 0; }
+.just-expressions-packs .versions { margin-top: 14px; }
+
+/* Dedicated mod pages */
+.mod-page { max-width: 1000px; padding-top: 24px; padding-bottom: 40px; }
+.mod-page > h1 { margin: 16px 0; }
+.mod-page > p { max-width: 75ch; }
+.mod-page .text-card { margin-top: 24px; }
+
 /* Hero and section headings */
 .home-hero, .projects-heading, .tool-page-intro, .profile-welcome {
   background: linear-gradient(135deg, var(--edition-surface), var(--panel) 60%);
@@ -92,45 +102,11 @@ a.card:focus-visible, a.tool:focus-visible, a.project-card:focus-visible, .versi
 .project-mods { margin-top: 36px; }
 .project-mods > h2 { margin: 0 0 8px; }
 .project-mods > p { margin: 0 0 18px; color: var(--muted); }
-.project-mod-icon { display: grid; place-items: center; width: 84px; height: 84px; border: 1px solid var(--edition-border); border-radius: 8px; color: var(--accent); background: var(--edition-surface); }
-.project-mod-icon svg { width: 42px; height: 42px; }
-[data-theme="minecraft"] .project-mod-icon { border-radius: 3px; }
+.project-iron-icon { display: block; width: 84px; height: 84px; flex: none; }
 [data-theme="minecraft"] .project-visibility-controls { border-radius: 3px; }
 @media (max-width: 560px) { .project-visibility-controls { align-items: flex-start; flex-direction: column; } }
 
-.owner-skin-note { text-align: center; color: var(--muted); font-size: .8rem; margin: 12px auto 0; max-width: 650px; }
-.owner-profile .owner-skin-status { color: var(--muted); font-size: .75rem; }
 
-/* A decorative, silent video with real readable text and a static fallback. */
-.fresh-video-banner { position: relative; overflow: hidden; isolation: isolate; min-height: 190px; display: flex; align-items: center; margin: 0 0 36px; padding: 30px clamp(22px, 5vw, 58px) 55px; border: 1px solid #315b4e; border-radius: 18px; background: linear-gradient(120deg, #0b2525, #163b32); color: #f4fff8; }
-.fresh-video-banner::after { content: ""; position: absolute; z-index: -1; inset: 0; background: linear-gradient(90deg, rgba(5,20,20,.72), rgba(5,20,20,.28)); pointer-events: none; }
-#fresh-banner-video { position: absolute; z-index: -2; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
-.fresh-video-banner-content { display: flex; flex-wrap: wrap; align-items: center; gap: clamp(18px, 4vw, 40px); }
-.fresh-banner-art { display: flex; align-items: center; gap: clamp(7px, 1.5vw, 14px); flex: none; }
-.fresh-banner-copy { flex: 1 1 165px; min-width: 0; }
-.fresh-banner-ingot { width: clamp(58px, 9vw, 100px); flex: none; filter: drop-shadow(0 8px 0 rgba(0,0,0,.3)); animation: fresh-ingot-float 4s steps(20, end) infinite; animation-play-state: paused; }
-.fresh-banner-head-frame { position: relative; width: clamp(72px, 10vw, 110px); aspect-ratio: 1; flex: none; border-radius: 50%; overflow: hidden; filter: drop-shadow(0 6px 0 rgba(0,0,0,.3)); pointer-events: none; animation: fresh-head-drift 8s ease-in-out infinite; animation-play-state: paused; }
-.fresh-banner-head, .fresh-banner-expression { display: block; position: absolute; inset: 0; width: 100%; height: 100%; }
-.fresh-banner-head { object-fit: cover; }
-.fresh-banner-expression { pointer-events: none; }
-.fresh-brow { animation: fresh-brow-raise 4s steps(2, end) infinite; animation-play-state: paused; }
-.fresh-brow-right { animation-delay: .12s; }
-.fresh-mouth { transform-origin: 176px 265px; animation: fresh-mouth-move 4s steps(2, end) infinite; animation-play-state: paused; }
-.fresh-ingot-shine { animation: fresh-ingot-shine 4s ease-in-out infinite; animation-play-state: paused; }
-.banner-motion-playing .fresh-banner-ingot, .banner-motion-playing .fresh-ingot-shine, .banner-motion-playing .fresh-banner-head-frame, .banner-motion-playing .fresh-brow, .banner-motion-playing .fresh-mouth { animation-play-state: running; }
-@keyframes fresh-head-drift { 0%, 100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-3px) rotate(2deg); } }
-@keyframes fresh-brow-raise { 0%, 35%, 70%, 100% { transform: translateY(0); } 45%, 60% { transform: translateY(-6px); } }
-@keyframes fresh-mouth-move { 0%, 35%, 70%, 100% { transform: scaleY(1); } 45%, 60% { transform: scaleY(1.7); } }
-@keyframes fresh-ingot-float { 0%, 100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-7px) rotate(2deg); } }
-@keyframes fresh-ingot-shine { 0%, 100% { opacity: .65; } 50% { opacity: 1; } }
-.fresh-banner-kicker { color: #7ee9ad; font-size: .72rem; font-weight: 800; letter-spacing: .18em; }
-.fresh-video-banner h2 { margin: 6px 0; color: #fff; font-size: clamp(28px, 4vw, 48px); font-weight: 900; letter-spacing: -.04em; line-height: 1.05; }
-.fresh-video-banner h2 span { color: #7ee9ad; }
-.fresh-video-banner p { color: #d7e9df; font-size: 1rem; margin: 0; }
-.fresh-banner-motion { position: absolute; right: 16px; bottom: 14px; padding: 7px 10px; border: 1px solid #8fae9c; border-radius: 7px; background: #122f2a; color: #fff; font: inherit; font-size: .75rem; cursor: pointer; }
-.fresh-banner-motion:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
-.fresh-banner-motion[hidden] { display: none; }
-.banner-watch-link { margin: 10px 0 0; text-align: right; font-size: .9rem; }
 .watch-page { max-width: 1000px; }
 .watch-heading { margin: 28px 0 20px; }
 .watch-heading h1 { margin: 8px 0; }
@@ -139,10 +115,6 @@ a.card:focus-visible, a.tool:focus-visible, a.project-card:focus-visible, .versi
 .watch-video:focus-visible { outline: 3px solid var(--fmf-focus); outline-offset: 3px; }
 .watch-caption { margin: 14px 0 20px; }
 [data-theme="minecraft"] .watch-video { border-radius: 3px; }
-.fresh-banner-motion:disabled { cursor: default; opacity: .8; }
-[data-theme="minecraft"] .fresh-video-banner, [data-theme="minecraft"] .fresh-banner-motion { border-radius: 3px; }
-@media (max-width: 560px) { .fresh-video-banner { padding: 24px 20px 56px; } .fresh-video-banner-content { gap: 16px; } .fresh-video-banner p { font-size: .86rem; } }
-
 /* Glass is an independent, global card preference, not a separate theme. */
 html.fmf-glass-blur :is(.card, a.tool, .project-card, .text-card, .owner-profile, .home-heading, .projects-heading, .home-hero, .ed .panel.ecard, .set .menu, .set .box, .versions a.ver, .editor-info-card) {
   background: var(--panel);

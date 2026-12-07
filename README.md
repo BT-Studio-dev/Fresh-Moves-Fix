@@ -86,6 +86,7 @@ Try the separate [Minecraft Animation maker](https://fresh-moves-fix.vercel.app/
 - Wave emote (new in 3.1-fix2): stand still, sneak and look straight up, and the right arm waves. Other players with the pack see it too.
 - Added example skins `herobrine.png` and `alex_white_eyes.png`.
 - Wiki pages copied to `docs/`; caption fixed in "Eyebrow (Villager)" (upstream issue #246).
+- **Glasses overlap adjustment:** the second-layer eyebrow variants (`right_brow5`–`8`, `left_brow5`–`8`) move from z −4.550 to −4.350, behind the unchanged hat-layer plane at −4.500. This is intended to reduce overlap with glasses on the skin's hat layer; rendering and transparency behavior still need testing in Minecraft. `build.py` checks eyebrow and hat planes in the player models.
 
 None of the model changes have been tested in-game yet.
 
