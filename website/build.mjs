@@ -572,9 +572,14 @@ const glowDownloadsSection = `<section class="text-card glow-downloads" id="glow
   <p><a class="btn" id="glow-download-selected" hidden>Download JAR</a> <a id="glow-selected-details" rel="noopener noreferrer" hidden>Official version details</a></p>
   <button type="button" class="btn ghost" id="glow-versions-retry" hidden>Retry version list</button>
   <noscript><p>JavaScript is needed for the download menu. Official pinned 1.21.11 downloads:</p>${glowRelease.artifacts.map(a => `<p><a href="${esc(a.url)}" rel="noopener noreferrer">${esc(a.loader)} JAR</a> · <a href="${esc(a.versionPage)}" rel="noopener noreferrer">Official version page</a></p>`).join("")}</noscript>
-  <p>Choose the JAR matching your loader and Minecraft version. For Minecraft 1.21.11, Fabric / Quilt needs <a href="https://modrinth.com/mod/fabric-api" rel="noopener noreferrer">Fabric API</a> and Java 21 or newer. Requirements and preset formats for older releases can differ; check the official version page. Put the JAR in your Minecraft <code>mods</code> folder. These are separate third-party mods and have not been tested in-game by this project.</p>
-  <p>These links do not install the mod or change your skin or presets. For multiplayer, follow the upstream requirements. <a href="${esc(glowRelease.project)}" rel="noopener noreferrer">Modrinth project</a> · <a href="${esc(glowRelease.source)}" rel="noopener noreferrer">Source used for format research</a></p>
-  <details><summary>SHA-512 checksums for the pinned 1.21.11 files</summary><p>Published by Modrinth; the files were not downloaded or independently verified in this build environment.</p>${glowRelease.artifacts.map(a => `<p><b>${esc(a.loader)}</b><br><code>${esc(a.sha512)}</code></p>`).join("")}</details>
+  <div class="glow-help-card" aria-labelledby="glow-install-title">
+    <h3 id="glow-install-title">Installation and requirements</h3>
+    <p>Choose the JAR matching your loader and Minecraft version. Put it in your Minecraft <code>mods</code> folder. For Minecraft 1.21.11, Fabric / Quilt needs <a href="https://modrinth.com/mod/fabric-api" rel="noopener noreferrer">Fabric API</a> and Java 21 or newer.</p>
+    <p>Requirements and preset formats for older releases can differ; check the official version page. These are separate third-party mods and have not been tested in-game by this project. For multiplayer, follow the upstream requirements.</p>
+    <p>These links do not install the mod or change your skin or presets.</p>
+    <p class="glow-help-links"><a href="${esc(glowRelease.project)}" rel="noopener noreferrer">Modrinth project</a><a href="${esc(glowRelease.source)}" rel="noopener noreferrer">Source used for format research</a></p>
+  </div>
+  <details class="glow-checksums"><summary>SHA-512 checksums for the pinned 1.21.11 files</summary><div class="glow-checksums-content"><p>Published by Modrinth; the files were not downloaded or independently verified in this build environment.</p>${glowRelease.artifacts.map(a => `<p><b>${esc(a.loader)}</b><br><code>${esc(a.sha512)}</code></p>`).join("")}</div></details>
 </section>`;
 
 write("editor/index.html", page({

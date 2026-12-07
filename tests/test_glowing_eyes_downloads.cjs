@@ -12,6 +12,14 @@ assert.match(card.textContent, /integration build 1\.16\.0/);
 assert.match(card.textContent, /Glowing Eyes 2\.1\.3/); assert.match(card.textContent, /Minecraft Java 1\.21\.11/);
 assert.match(card.textContent, /Official files are hosted by Modrinth, not built or hosted by Fresh Moves Fix/);
 assert.match(card.textContent, /not downloaded or independently verified/); assert.match(card.textContent, /Fabric API/);
+const help = card.querySelector('.glow-help-card');
+assert(help && help.querySelector('#glow-install-title'));
+assert.match(help.textContent, /mods/); assert.match(help.textContent, /do not install the mod or change your skin or presets/);
+assert(help.querySelector('a[href="https://modrinth.com/mod/fabric-api"]'));
+assert(help.querySelector(`a[href="${metadata.project}"]`)); assert(help.querySelector(`a[href="${metadata.source}"]`));
+const checksums=card.querySelector('details.glow-checksums');
+assert(checksums && !checksums.open && /SHA-512/.test(checksums.querySelector('summary').textContent));
+assert.equal(card.querySelector('#glow-versions-status').getAttribute('role'),'status');
 assert.equal(metadata.artifacts.length,2);
 for (const artifact of metadata.artifacts) {
  assert.match(artifact.sha512,/^[0-9a-f]{128}$/);
