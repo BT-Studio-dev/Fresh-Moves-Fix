@@ -142,7 +142,12 @@ header.top button.snd-more { width: 100%; background: var(--fmf-popup-control, v
 .glow-menu-trigger:focus-visible { outline: 3px solid var(--fmf-focus); outline-offset: 3px; }
 .glow-menu-value { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .glow-menu-arrow { font-size: 1.3em; line-height: 1; flex: none; }
-.glow-menu-options { position: absolute; z-index: 50; top: calc(100% + 5px); left: 0; right: 0; max-height: 240px; overflow-y: auto; overscroll-behavior: contain; padding: 5px; background: var(--panel); border: 1px solid var(--edition-border); border-radius: 10px; box-shadow: var(--edition-shadow); }
+.glow-menu-options { position: absolute; z-index: 50; top: calc(100% + 5px); left: 0; right: 0; max-height: 240px; overflow-y: auto; overscroll-behavior: contain; padding: 5px; background: var(--panel); border: 1px solid var(--edition-border); border-radius: 10px; box-shadow: var(--edition-shadow); scrollbar-width: auto; scrollbar-color: var(--accent) var(--panel); }
+/* Keep the thumb visible and easy to drag on engines with WebKit scrollbars. */
+.glow-menu-options::-webkit-scrollbar { width: 14px; }
+.glow-menu-options::-webkit-scrollbar-track { background: var(--panel); border-radius: 10px; }
+.glow-menu-options::-webkit-scrollbar-thumb { background: var(--accent); border: 3px solid var(--panel); border-radius: 10px; min-height: 40px; }
+.glow-menu-options::-webkit-scrollbar-button { display: none; }
 .glow-menu.opens-up .glow-menu-options { top: auto; bottom: calc(100% + 5px); }
 .glow-menu-option { padding: 9px 10px; color: var(--text); border-radius: 7px; cursor: pointer; overflow-wrap: anywhere; }
 .glow-menu-option:hover, .glow-menu-option.is-active { background: color-mix(in srgb, var(--accent) 20%, var(--panel)); }

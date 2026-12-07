@@ -13,5 +13,8 @@ const tick=()=>new Promise(r=>setTimeout(r,0));
  const pt=platform.parentNode.querySelector('[role=combobox]');pt.focus();pt.dispatchEvent(new w.KeyboardEvent('keydown',{key:'ArrowDown',bubbles:true}));assert.equal(pt.getAttribute('aria-expanded'),'true');pt.dispatchEvent(new w.KeyboardEvent('keydown',{key:'ArrowDown',bubbles:true}));pt.dispatchEvent(new w.KeyboardEvent('keydown',{key:'Enter',bubbles:true}));assert.equal(platform.value,'fabric');assert.equal($('glow-download-selected').href,'https://example.test/downloads/glowing-eyes/glowing-eyes-fmf-fabric-26.3-experimental.jar');
  pt.click();pt.dispatchEvent(new w.KeyboardEvent('keydown',{key:'Escape',bubbles:true}));assert.equal(pt.getAttribute('aria-expanded'),'false');assert.equal(platform.value,'fabric');
  trigger.click();d.body.dispatchEvent(new w.Event('pointerdown',{bubbles:true}));assert(menu.hidden);
+ const css=fs.readFileSync('website/refresh-2027.css','utf8');
+ assert.match(css,/\.glow-menu-options\s*\{[^}]*scrollbar-color:\s*var\(--accent\) var\(--panel\)/);
+ assert.match(css,/\.glow-menu-options::-webkit-scrollbar-thumb\s*\{[^}]*min-height:\s*40px/);
  assert.equal(d.querySelectorAll('.glow-downloads [role=combobox]').length,3);dom.window.close();console.log('Glowing Eyes 2027 menus preserve selection, keyboard, labels, dismissal and direct download');
 })().catch(e=>{console.error(e);process.exitCode=1});
