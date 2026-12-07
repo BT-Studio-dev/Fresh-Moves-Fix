@@ -1,15 +1,15 @@
 // Homepage-only scene. Local time is used; no location or network request is needed.
 (function () {
-  const world = document.getElementById('home-world');
   const backdrop = document.getElementById('home-world-background');
+  const sky = document.getElementById('home-world-sky');
   const steve = document.getElementById('home-world-steve');
   const greeting = document.getElementById('home-world-greeting');
-  if (!world || !backdrop || !steve || !greeting) return;
+  if (!backdrop || !sky || !steve || !greeting) return;
   function setSky() {
     const hour = new Date().getHours();
     const period = hour >= 6 && hour < 18 ? 'day' : 'night';
-    world.dataset.worldTime = period;
     backdrop.dataset.worldTime = period;
+    sky.dataset.worldTime = period;
   }
   setSky();
   const timer = window.setInterval(setSky, 60000);

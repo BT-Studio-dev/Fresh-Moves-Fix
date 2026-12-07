@@ -182,6 +182,7 @@ ${body}
     </div>
   </div>
   <p class="legal">Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.</p>
+  ${active === "home" && depth === 0 ? `<p class="home-world-credit">Sky inspired by <a href="https://legacy.curseforge.com/minecraft/texture-packs/better-sun-moon/files/4545427" rel="noopener noreferrer">Better Sun &amp; Moon by itsme64</a>.</p>` : ""}
   <p class="design-edition">2027 design edition</p>
 </div></footer>
 <script src="${up}i18n.js?v=${ver("i18n.js")}"></script>
@@ -1813,8 +1814,9 @@ write("index.html", page({
   title: "Fresh Moves Fix - player animations for Minecraft",
   active: "home",
   description: "A fork of the Fresh Moves resource pack: smoother player animations and animated eyes, with builds for Minecraft 1.20 to 26.3.",
-  body: `<main id="main" class="wrap home-page">
-<div class="home-world-background" id="home-world-background" data-world-time="day" aria-hidden="true"></div>
+  body: `<div class="home-world-background" id="home-world-background" data-world-time="day" aria-hidden="true"></div>
+<div class="home-world-sky" id="home-world-sky" data-world-time="day" aria-hidden="true"><div class="home-world-sun"></div><div class="home-world-moon"></div></div>
+<main id="main" class="wrap home-page">
 <div class="hero home-hero">
   <div class="hero-art"><img src="pack.png" alt="Fresh Moves Fix pack icon" width="180" height="180"><span class="hero-art-caption">JAVA EDITION</span></div>
   <div class="txt">
@@ -1830,12 +1832,8 @@ write("index.html", page({
   </div>
 </div>
 
-<section class="home-world" id="home-world" data-world-time="day" aria-labelledby="home-world-title">
-  <div class="home-world-stage">
-    <div class="home-world-sun" aria-hidden="true"></div><div class="home-world-moon" aria-hidden="true"></div>
-    <div class="home-world-terrain" aria-hidden="true"></div>
-    <div class="home-world-intro"><span>MINECRAFT WORLD</span><h2 id="home-world-title">Say hello to Steve</h2><p>Click Steve for a friendly wave.</p><noscript><p>Enable JavaScript to interact with Steve.</p></noscript></div>
-    <button class="home-world-steve" id="home-world-steve" type="button" aria-label="Say hello to Steve" disabled>
+<div class="home-world-npc" id="home-world-npc">
+  <button class="home-world-steve" id="home-world-steve" type="button" aria-label="Say hello to Steve" disabled>
       <svg viewBox="0 0 64 116" width="112" height="203" aria-hidden="true" shape-rendering="crispEdges">
         <path fill="#343071" d="M20 68h12v33H20zM32 68h12v33H32z"/><path fill="#252a39" d="M20 99h12v8H20zM32 99h12v8H32z"/>
         <path fill="#00a7a4" d="M20 40h24v32H20z"/><path fill="#078883" d="M20 62h24v10H20z"/>
@@ -1846,10 +1844,9 @@ write("index.html", page({
         <path fill="#805238" d="M29 30h6v4h-6z"/><path fill="#583722" d="M26 34h12v5H26z"/>
       </svg>
     </button>
-    <p class="home-world-greeting" id="home-world-greeting" role="status" aria-live="polite"></p>
-  </div>
-  <p class="home-world-credit">Original site artwork inspired by <a href="https://legacy.curseforge.com/minecraft/texture-packs/better-sun-moon/files/4545427" rel="noopener noreferrer">Better Sun &amp; Moon by itsme64</a>. Sky follows your local time.</p>
-</section>
+  <p class="home-world-greeting" id="home-world-greeting" role="status" aria-live="polite"></p>
+</div>
+
 
 <div class="owner-profiles" aria-label="Owner profiles">
   <aside class="owner-profile" aria-label="lie_kg owner profile">

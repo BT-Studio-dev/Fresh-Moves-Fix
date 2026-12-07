@@ -261,29 +261,24 @@ header.top button.snd-more { width: 100%; background: var(--fmf-popup-control, v
   .projects-heading-art { display: none; }
 }
 
-/* Homepage-only Minecraft-inspired world: hand-drawn SVG/CSS, no pack textures. */
+/* Homepage-only sky and scenery, behind the site's content. */
 .home-world-background {
   position: fixed; inset: 0; z-index: -1; pointer-events: none;
-  background: linear-gradient(#203c53, #426078 65%, #314d40);
+  background: linear-gradient(#35658a, #77a8c4 65%, #b6cbd0);
 }
-.home-world-background[data-world-time="night"] { background: url("night-stars.svg") 0 0 / 480px 280px repeat, #161d38; }
-.home-world-background::after { content: ""; position: absolute; inset: auto 0 0; height: 42vh; background: url("home-world-terrain.svg") bottom / 100% 100% no-repeat; opacity: .38; }
-.home-world { padding: 0; margin: 0 0 36px; overflow: hidden; border: 1px solid var(--edition-border); border-radius: 16px; background: var(--panel); box-shadow: var(--edition-shadow); }
-.home-world-stage { position: relative; isolation: isolate; min-height: 285px; overflow: hidden; color: #fff; background: linear-gradient(#468fc3, #a6cbd4); }
-.home-world[data-world-time="night"] .home-world-stage { background: url("night-stars.svg") 0 0 / 480px 280px repeat, linear-gradient(#171d40, #344568); }
-.home-world-terrain { position: absolute; inset: auto 0 0; height: 66%; background: url("home-world-terrain.svg") center bottom / 100% 100% no-repeat; pointer-events: none; }
-.home-world[data-world-time="night"] .home-world-terrain { filter: brightness(.58) saturate(.8); }
-.home-world-sun, .home-world-moon { position: absolute; width: 62px; height: 62px; top: 24px; right: 24%; clip-path: polygon(25% 0,75% 0,75% 8%,92% 8%,92% 25%,100% 25%,100% 75%,92% 75%,92% 92%,75% 92%,75% 100%,25% 100%,25% 92%,8% 92%,8% 75%,0 75%,0 25%,8% 25%,8% 8%,25% 8%); }
+.home-world-background[data-world-time="night"] { background: url("night-stars.svg") 0 0 / 480px 280px repeat, linear-gradient(#111a35, #293c5e); }
+.home-world-background::after { content: ""; position: absolute; inset: auto 0 0; height: 42vh; background: url("home-world-terrain.svg") bottom / 100% 100% no-repeat; opacity: .72; }
+.home-world-background[data-world-time="night"]::after { filter: brightness(.68) saturate(.8); opacity: .78; }
+.home-world-sky { position: relative; height: 85px; pointer-events: none; }
+.home-world-sun, .home-world-moon { position: absolute; width: clamp(48px, 5vw, 72px); height: clamp(48px, 5vw, 72px); top: 9px; right: 8%; clip-path: polygon(25% 0,75% 0,75% 8%,92% 8%,92% 25%,100% 25%,100% 75%,92% 75%,92% 92%,75% 92%,75% 100%,25% 100%,25% 92%,8% 92%,8% 75%,0 75%,0 25%,8% 25%,8% 8%,25% 8%); }
 .home-world-sun { background: #ffe8a2; box-shadow: inset -8px -8px #f4c979; }
 .home-world-moon { display: none; background: #e9eef7; box-shadow: inset -8px -8px #aebed2; }
-.home-world-moon::after { content: ""; position: absolute; left: 15px; top: 17px; width: 10px; height: 7px; background: #c1ccdc; box-shadow: 21px 16px #c1ccdc, 4px 29px #c1ccdc; }
-.home-world[data-world-time="night"] .home-world-sun { display: none; }
-.home-world[data-world-time="night"] .home-world-moon { display: block; }
-.home-world-intro { position: absolute; z-index: 1; top: 24px; left: 24px; max-width: min(62%, 440px); padding: 12px 16px; border: 1px solid rgba(255,255,255,.24); border-radius: 12px; background: rgba(14,29,40,.82); text-shadow: 0 1px 2px #000; }
-.home-world-intro span { color: #9df3c2; font-weight: 800; font-size: 10px; letter-spacing: .14em; }
-.home-world-intro h2 { color: #fff; margin: 2px 0; font-size: clamp(20px, 2.4vw, 28px); line-height: 1.2; }
-.home-world-intro p { color: #eef7f4; margin: 5px 0 0; line-height: 1.4; font-size: 14px; }
-.home-world-steve { position: absolute; z-index: 2; bottom: 7%; right: 12%; width: 112px; height: 203px; padding: 0; border: 0; border-radius: 8px; background: transparent; cursor: pointer; }
+.home-world-moon::after { content: ""; position: absolute; left: 24%; top: 27%; width: 16%; height: 12%; background: #c1ccdc; box-shadow: 21px 16px #c1ccdc, 4px 29px #c1ccdc; }
+.home-world-sky[data-world-time="night"] .home-world-sun { display: none; }
+.home-world-sky[data-world-time="night"] .home-world-moon { display: block; }
+/* Steve stands directly on the background between sections, with no scene card. */
+.home-world-npc { position: relative; width: 76px; height: 138px; margin: 4px 0; }
+.home-world-steve { display: block; width: 100%; height: 100%; padding: 0; border: 0; border-radius: 8px; background: transparent; cursor: pointer; }
 .home-world-steve svg { display: block; width: 100%; height: 100%; filter: drop-shadow(0 5px 2px rgba(0,0,0,.3)); }
 .home-world-steve:hover { filter: brightness(1.1); }
 .home-world-steve:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
@@ -291,18 +286,16 @@ header.top button.snd-more { width: 100%; background: var(--fmf-popup-control, v
 .steve-wave-arm { transform-origin: 48px 43px; }
 .home-world-steve.is-waving .steve-wave-arm { animation: home-steve-wave 1.2s ease-in-out; }
 @keyframes home-steve-wave { 0%, 100% { transform: rotate(0deg); } 25%, 65% { transform: rotate(-145deg); } 45%, 85% { transform: rotate(-110deg); } }
-.home-world-greeting { position: absolute; z-index: 3; left: 24px; bottom: 20px; max-width: calc(100% - 170px); margin: 0; padding: 8px 12px; border-radius: 8px; background: #102b26; color: #fff; font-weight: 700; line-height: 1.35; }
+.home-world-greeting { position: absolute; left: 64px; bottom: 70%; width: max-content; max-width: min(240px, calc(100vw - 85px)); margin: 0; padding: 8px 12px; border-radius: 8px; background: #102b26; color: #fff; font-weight: 700; line-height: 1.35; }
 .home-world-greeting:empty { display: none; }
-.home-world-credit { margin: 0; padding: 10px 16px; color: var(--muted); font-size: .82rem; line-height: 1.5; }
+.home-world-credit { color: var(--muted); font-size: .82rem; }
 .home-world-credit a { text-decoration: underline; text-underline-offset: 2px; }
-html[data-background="off"] :is(.home-world, .home-world-background) { display: none; }
-[data-theme="minecraft"] :is(.home-world, .home-world-intro, .home-world-steve, .home-world-greeting) { border-radius: 3px; }
+html[data-background="off"] :is(.home-world-npc, .home-world-background, .home-world-sky) { display: none; }
+[data-theme="minecraft"] :is(.home-world-steve, .home-world-greeting) { border-radius: 3px; }
 @media (max-width: 560px) {
-  .home-world-stage { min-height: 260px; }
-  .home-world-intro { top: 14px; left: 14px; max-width: calc(100% - 125px); padding: 10px; }
-  .home-world-sun, .home-world-moon { width: 48px; height: 48px; right: 16%; top: 16px; }
-  .home-world-steve { right: 4%; width: 88px; height: 160px; }
-  .home-world-greeting { left: 14px; bottom: 14px; max-width: calc(100% - 115px); font-size: .85rem; }
+  .home-world-npc { width: 56px; height: 102px; }
+  .home-world-greeting { left: 48px; max-width: calc(100vw - 65px); font-size: .85rem; }
+  .home-world-sky { height: 65px; }
 }
 @media (prefers-reduced-motion: reduce) { .home-world-steve.is-waving .steve-wave-arm { animation: none; transform: rotate(-135deg); } }
 body.fmf-motion-off .home-world-steve.is-waving .steve-wave-arm { animation: none; transform: rotate(-135deg); }
