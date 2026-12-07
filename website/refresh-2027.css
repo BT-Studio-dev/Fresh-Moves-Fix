@@ -133,3 +133,18 @@ header.top button.snd-more { width: 100%; background: var(--fmf-popup-control, v
 [data-guide-video-status]:not([hidden]) { display: block; margin-bottom: 6px; }
 /* Version labels need a little more room on narrow phones. */
 @media (max-width: 380px) { .home-page .versions { grid-template-columns: minmax(0, 1fr); } }
+
+/* Compact 2027-style selectors only inside the Glowing Eyes download card. */
+.glow-version-filters .glow-menu-field { min-width: 0; color: var(--muted); font-size: .9rem; display: flex; flex-direction: column; gap: 5px; }
+.glow-menu { position: relative; min-width: 0; }
+.glow-menu-trigger { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; text-align: left; font: inherit; color: var(--text); background: var(--edition-surface); border: 1px solid var(--edition-border); border-radius: 10px; padding: 9px 12px; cursor: pointer; }
+.glow-menu-trigger:hover, .glow-menu-trigger[aria-expanded="true"] { border-color: var(--accent); }
+.glow-menu-trigger:focus-visible { outline: 3px solid var(--fmf-focus); outline-offset: 3px; }
+.glow-menu-value { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.glow-menu-arrow { font-size: 1.3em; line-height: 1; flex: none; }
+.glow-menu-options { position: absolute; z-index: 50; top: calc(100% + 5px); left: 0; right: 0; max-height: 240px; overflow-y: auto; overscroll-behavior: contain; padding: 5px; background: var(--panel); border: 1px solid var(--edition-border); border-radius: 10px; box-shadow: var(--edition-shadow); }
+.glow-menu.opens-up .glow-menu-options { top: auto; bottom: calc(100% + 5px); }
+.glow-menu-option { padding: 9px 10px; color: var(--text); border-radius: 7px; cursor: pointer; overflow-wrap: anywhere; }
+.glow-menu-option:hover, .glow-menu-option.is-active { background: color-mix(in srgb, var(--accent) 20%, var(--panel)); }
+.glow-menu-option[aria-selected="true"] { color: var(--accent); font-weight: 700; }
+[data-theme="minecraft"] :is(.glow-menu-trigger, .glow-menu-options, .glow-menu-option) { border-radius: 3px; }

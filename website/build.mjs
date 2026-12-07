@@ -563,9 +563,9 @@ const glowDownloadsSection = `<section class="text-card glow-downloads" id="glow
     <p><a href="../downloads/glowing-eyes/glowing-eyes-experimental-source.zip" download>Download experimental source and licenses</a> (LGPL-3.0-or-later).</p>
   </aside>
   <div class="glow-version-filters" id="glow-version-filters" data-project-game-versions="${esc(JSON.stringify(allCardVersions.map(v => v.mc)))}" hidden>
-    <label>Game version <select id="glow-game-version"><option value="">Choose game version</option></select></label>
-    <label>Platform <select id="glow-loader"><option value="">Choose platform</option><option value="fabric">Fabric</option><option value="quilt">Quilt</option><option value="neoforge">NeoForge</option><option value="forge">Forge</option></select></label>
-    <label id="glow-build-label" hidden>Matching build <select id="glow-build"></select></label>
+    <div class="glow-menu-field"><span id="glow-game-label">Game version</span><select id="glow-game-version" aria-labelledby="glow-game-label"><option value="">Choose game version</option></select></div>
+    <div class="glow-menu-field"><span id="glow-loader-label">Platform</span><select id="glow-loader" aria-labelledby="glow-loader-label"><option value="">Choose platform</option><option value="fabric">Fabric</option><option value="quilt">Quilt</option><option value="neoforge">NeoForge</option><option value="forge">Forge</option></select></div>
+    <div class="glow-menu-field" id="glow-build-label" hidden><span id="glow-build-name">Matching build</span><select id="glow-build" aria-labelledby="glow-build-name"></select></div>
   </div>
   <p id="glow-versions-status" role="status" aria-live="polite">Loading the Modrinth version list…</p>
   <p id="glow-build-info" aria-live="polite" hidden></p>

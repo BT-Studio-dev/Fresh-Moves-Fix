@@ -22,6 +22,64 @@
     } catch (_) { return []; }
   }) : [];
   let versions = [], games = [], request = 0, state = 'loading', matches = [];
+  // Enhance only this card's selects. The original selects remain the data source,
+  // so download and fallback logic use the same verified values as before.
+  function enhanceMenu(select) {
+    const field=select.parentElement, label=select.getAttribute('aria-labelledby');
+    const wrap=document.createElement('div'); wrap.className='glow-menu';
+    const button=document.createElement('button'); button.type='button'; button.className='glow-menu-trigger';
+    button.setAttribute('role','combobox'); button.setAttribute('aria-haspopup','listbox'); button.setAttribute('aria-expanded','false');
+    const text=document.createElement('span'); text.id=select.id+'-value'; text.className='glow-menu-value';
+    const arrow=document.createElement('span'); arrow.className='glow-menu-arrow'; arrow.setAttribute('aria-hidden','true'); arrow.textContent='⌄';
+    button.setAttribute('aria-labelledby',`${label} ${text.id}`);
+    const list=document.createElement('div'); list.id=select.id+'-choices'; list.className='glow-menu-options'; list.setAttribute('role','listbox'); list.setAttribute('aria-labelledby',label); list.hidden=true;
+    button.setAttribute('aria-controls',list.id); button.append(text,arrow); wrap.append(button,list); field.append(wrap); select.hidden=true;
+    let active=0, typeahead='', typeTimer;
+    const isOpen=()=>!list.hidden;
+    function refresh() {
+      const options=[...select.options]; text.textContent=select.selectedOptions[0]?.textContent || 'Choose a build';
+      list.replaceChildren();
+      options.forEach((option,index)=>{
+        const item=document.createElement('div'); item.id=`${select.id}-choice-${index}`; item.className='glow-menu-option'; item.setAttribute('role','option');
+        item.setAttribute('aria-selected',String(index===select.selectedIndex)); item.textContent=option.textContent;
+        item.addEventListener('click',()=>choose(index)); list.append(item);
+      });
+      active=Math.max(0,select.selectedIndex);
+      if(isOpen()) highlight();
+    }
+    function highlight() {
+      const items=list.children; active=Math.max(0,Math.min(active,items.length-1));
+      [...items].forEach((item,i)=>item.classList.toggle('is-active',i===active));
+      if(items[active]) { button.setAttribute('aria-activedescendant',items[active].id); items[active].scrollIntoView({block:'nearest'}); }
+      else button.removeAttribute('aria-activedescendant');
+    }
+    function close() { list.hidden=true; button.setAttribute('aria-expanded','false'); button.removeAttribute('aria-activedescendant'); }
+    function open() {
+      root.querySelectorAll('.glow-menu-trigger[aria-expanded="true"]').forEach(other=>{ if(other!==button) other.click(); });
+      refresh(); list.hidden=false; button.setAttribute('aria-expanded','true');
+      wrap.classList.toggle('opens-up', button.getBoundingClientRect().bottom + 280 > window.innerHeight && button.getBoundingClientRect().top > 280);
+      highlight();
+    }
+    function choose(index) { if(!select.options[index] || select.options[index].disabled) return; select.selectedIndex=index; close(); select.dispatchEvent(new Event('change',{bubbles:true})); refresh(); button.focus(); }
+    button.addEventListener('click',()=>isOpen()?close():open());
+    button.addEventListener('keydown',event=>{
+      if(event.key==='Escape' && isOpen()) { event.preventDefault(); close(); return; }
+      if(event.key==='Tab') { close(); return; }
+      if(['ArrowDown','ArrowUp','Home','End'].includes(event.key)) {
+        event.preventDefault(); if(!isOpen()) open(); else { active=event.key==='Home'?0:event.key==='End'?list.children.length-1:active+(event.key==='ArrowDown'?1:-1); highlight(); } return;
+      }
+      if((event.key==='Enter' || event.key===' ') && isOpen()) { event.preventDefault(); choose(active); return; }
+      if(event.key.length===1 && !event.ctrlKey && !event.metaKey && !event.altKey && event.key!==' ') {
+        event.preventDefault(); if(!isOpen()) open(); clearTimeout(typeTimer); typeahead+=event.key.toLowerCase(); typeTimer=setTimeout(()=>{typeahead='';},700);
+        const found=[...select.options].findIndex(o=>o.textContent.trim().toLowerCase().startsWith(typeahead)); if(found>=0) {active=found;highlight();}
+      }
+    });
+    document.addEventListener('pointerdown',event=>{ if(!wrap.contains(event.target)) close(); });
+    select.addEventListener('change',refresh);
+    refresh(); return refresh;
+  }
+  const refreshMenus=[$('glow-game-version'),$('glow-loader'),$('glow-build')].map(enhanceMenu);
+
   const make = (tag, text) => { const e = document.createElement(tag); e.textContent = text; return e; };
   function trustedFile(v) {
     if (!/^[a-zA-Z0-9]+$/.test(v.id || '')) return null;
@@ -54,6 +112,7 @@
     sel.replaceChildren(); const first=make('option','Choose game version'); first.value=''; sel.append(first);
     for(const game of games) { const option=make('option',game); option.value=game; sel.append(option); }
     if(games.includes(selected)) sel.value=selected;
+    refreshMenus[0]();
   }
   function showSelected() {
     const chosen=matches.find(v=>v.key===$('glow-build').value), download=$('glow-download-selected'), detail=$('glow-selected-details'), info=$('glow-build-info');
@@ -84,6 +143,7 @@
     }
     if(matches.some(v=>v.key===selected)) build.value=selected;
     $('glow-build-label').hidden=matches.length<2;
+    refreshMenus[2]();
     showSelected();
     const prefix=state==='error' ? 'Official version list unavailable; pinned 1.21.11 downloads and experimental builds remain available. ' : state==='loading' ? 'Loading official Modrinth versions. ' : '';
     $('glow-versions-status').textContent=prefix+(!game || !loader ? 'Choose a game version and platform.' : matches.length ? `${matches.length} matching ${matches.length===1 ? 'build' : 'builds'} found.${matches.length>1 ? ' Select a build, then download.' : ' Download the selected JAR.'}` : state==='loading' ? 'Checking for official builds…' : state==='error' ? 'No available offline builds match; retry to check official releases.' : 'No builds match this game version and platform.');
