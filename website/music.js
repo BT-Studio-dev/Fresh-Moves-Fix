@@ -4,8 +4,8 @@
 // A third, original upbeat track is called "Fresh Moves Fix".
 // Settings are stored in localStorage: fmf-music, fmf-volume and fmf-song.
 (function () {
-  var on = false, vol = 40, song = "calm";
-  var INFO = { calm: { name: "Calm", len: 214, bars: 64 }, minecraft: { name: "Minecraft", len: 360, bars: 96 }, fresh: { name: "Fresh Moves Fix", len: 160, bars: 64 }, night: { name: "Night Sky", len: 192, bars: 48 }, end: { name: "The End", len: 240, bars: 48 }, left: { name: "Player Left", len: 200, bars: 40 }, horizon: { name: "Quiet Horizons", len: 216, bars: 48 }, fading: { name: "Fading Lights", len: 228, bars: 48 } };
+  var on = false, vol = 35, song = "calm";
+  var INFO = { calm: { name: "Calm", len: 214, bars: 64 }, minecraft: { name: "Minecraft", len: 360, bars: 96 }, fresh: { name: "Fresh Moves Fix", len: 160, bars: 64 }, night: { name: "Night Sky", len: 192, bars: 48 }, end: { name: "The End", len: 240, bars: 48 }, left: { name: "Player Left", len: 200, bars: 40 }, horizon: { name: "Quiet Horizons", len: 216, bars: 48 }, fading: { name: "Fading Lights", len: 228, bars: 48 }, cherry: { name: "Cherry Night", len: 16 * 240 / 70, bars: 16, loop: true } };
   try { var saved = localStorage.getItem("fmf-song"); if (INFO[saved]) song = saved; } catch (e) {}
   var muted = false;
   // Always require an explicit play action after a full page load; retain track and volume.
@@ -119,7 +119,12 @@
     { bars: 8, chords: [F, Dm, Am, Em], layers: "pas", arp: 3, level: 0.46, piano: true },
     { bars: 8, chords: [Dm, Em, F, Am], layers: "a", arp: 3, level: 0.38, piano: true }
   ];
-  var SONGS = { calm: compose(SECTIONS, SCALE, 7), minecraft: compose(M_SECTIONS, SCALE, 21), fresh: compose(FRESH_SECTIONS, SCALE, 31), night: compose(NIGHT_SECTIONS, SCALE, 67), end: compose(END_SECTIONS, SCALE, 103), left: compose(LEFT_SECTIONS, SCALE, 149), horizon: compose(HORIZON_SECTIONS, SCALE, 211), fading: compose(FADING_SECTIONS, SCALE, 283) };
+  // Original 16-bar 70 BPM loop, built from synthesized piano-like tones,
+  // soft pads and quiet bell-like plucks; no samples or third-party audio.
+  var CHERRY_SECTIONS = [
+    { bars: 16, chords: [C, G, Am, F], layers: "pas", arp: 3, level: 0.55, piano: true }
+  ];
+  var SONGS = { calm: compose(SECTIONS, SCALE, 7), minecraft: compose(M_SECTIONS, SCALE, 21), fresh: compose(FRESH_SECTIONS, SCALE, 31), night: compose(NIGHT_SECTIONS, SCALE, 67), end: compose(END_SECTIONS, SCALE, 103), left: compose(LEFT_SECTIONS, SCALE, 149), horizon: compose(HORIZON_SECTIONS, SCALE, 211), fading: compose(FADING_SECTIONS, SCALE, 283), cherry: compose(CHERRY_SECTIONS, SCALE, 317) };
   function freq(semi) { return 220 * Math.pow(2, semi / 12); }
   function tone(f, t, len, peak, type, attack, slideTo) {
     var o = ctx.createOscillator(), g = ctx.createGain();
@@ -132,12 +137,13 @@
     o.connect(g); g.connect(songBus);
     voices.add(o);
     o.onended = function () { voices.delete(o); o.disconnect(); g.disconnect(); };
-    o.start(t); o.stop(Math.min(t + len + 0.05, songStart + LENGTH));
+    o.start(t); o.stop(INFO[song].loop ? t + len + 0.05 : Math.min(t + len + 0.05, songStart + LENGTH));
   }
   function createSongBus() {
     songBus = ctx.createGain(); songBus.gain.value = 1; songBus.connect(master);
   }
   function scheduleEnding() {
+    if (INFO[song].loop) return;
     var end = songStart + LENGTH;
     songBus.gain.setValueAtTime(1, end - 0.04);
     songBus.gain.linearRampToValueAtTime(0, end);
@@ -156,14 +162,14 @@
   }
   function schedule() {
     if (!ctx || !on || !timer) return;
-    if (ctx.currentTime >= songStart + LENGTH) { finish(); return; }
+    if (!INFO[song].loop && ctx.currentTime >= songStart + LENGTH) { finish(); return; }
     // After a throttled tab, skip missed notes instead of playing a burst of old ones.
     if (nextTime < ctx.currentTime - 0.6) {
       var missed = Math.ceil((ctx.currentTime - nextTime) / BEAT);
       nextTime += missed * BEAT; step += missed;
     }
-    while (nextTime < ctx.currentTime + 0.6 && step < SONGS[song].length * 8) {
-      var SONG = SONGS[song], bar = SONG[Math.floor(step / 8)], i = step % 8, sec = bar.sec, L = sec.layers, lv = sec.level, t = nextTime;
+    while (nextTime < ctx.currentTime + 0.6 && (INFO[song].loop || step < SONGS[song].length * 8)) {
+      var SONG = SONGS[song], bar = SONG[Math.floor(step / 8) % SONG.length], i = step % 8, sec = bar.sec, L = sec.layers, lv = sec.level, t = nextTime;
       var has = function (c) { return L.indexOf(c) >= 0; };
       if (i === 0) {
         if (has("p")) [0, 1, 2].forEach(function (n) { tone(freq(bar.root + bar.tones[n]), t, BEAT * 8.5, 0.045 * lv, "sine", 0.6); });
@@ -176,11 +182,21 @@
         else if (n >= 0) tone(freq(bar.root + bar.tones[n]), t, BEAT * 2.4, 0.1 * lv, "triangle");
       }
       bar.mel.forEach(function (m) { if (m.at === i) tone(freq(m.semi + 12), t, BEAT * m.len * (sec.piano ? 2.6 : 1.3), 0.085 * lv, "sine", sec.piano ? 0.008 : 0.02); });
+      // Quiet echoes create a little space without loading audio files.
+      if (song === "cherry" && has("a")) {
+        var en = ARPS[sec.arp][i];
+        if (en >= 0) { var ef = freq(bar.root + bar.tones[en]); tone(ef, t + 0.23, BEAT * 3.5, 0.018 * lv, "sine", 0.02); tone(ef, t + 0.46, BEAT * 3, 0.009 * lv, "triangle", 0.02); }
+      }
+      if (song === "cherry" && i === 6) tone(freq(bar.root + bar.tones[2] + 24), t, BEAT * 2.8, 0.008, "triangle", 0.015);
       bar.spark.forEach(function (sp) { if (sp.at === i) tone(freq(bar.root + bar.tones[sp.tone] + 24), t, BEAT * 4, 0.03, "sine"); });
       nextTime += BEAT; step++;
     }
   }
-  function position() { return timer && ctx ? Math.min(LENGTH, Math.max(playhead, ctx.currentTime - songStart)) : playhead; }
+  function position() {
+    if (!timer || !ctx) return playhead;
+    if (INFO[song].loop) return Math.max(0, ctx.currentTime - songStart) % LENGTH;
+    return Math.min(LENGTH, Math.max(playhead, ctx.currentTime - songStart));
+  }
   function setGain() {
     if (!master) return;
     var gain = master.gain, now = ctx.currentTime;
@@ -250,7 +266,7 @@
   }
   function clock(sec) { sec = Math.floor(sec + 1e-7); return Math.floor(sec / 60) + ":" + ("0" + (sec % 60)).slice(-2); }
   function paintTime() {
-    if (on && timer && ctx && ctx.currentTime >= songStart + LENGTH) finish();
+    if (on && timer && ctx && !INFO[song].loop && ctx.currentTime >= songStart + LENGTH) finish();
     var pos = position(), txt = clock(pos) + " / " + clock(LENGTH);
     document.querySelectorAll("[data-music-time]").forEach(function (e) { if (e.textContent !== txt) e.textContent = txt; });
     document.querySelectorAll("[data-music-seek]").forEach(function (s) { s.max = LENGTH; s.value = Math.floor(pos); s.setAttribute("aria-valuetext", clock(pos) + " of " + clock(LENGTH)); });
@@ -271,8 +287,8 @@
     if (!isFinite(value)) return;
     playhead = Math.max(0, Math.min(LENGTH, value));
     if (playhead >= LENGTH) {
-      if (on) finish(); else { playhead = 0; paint(); paintTime(); }
-      return;
+      if (INFO[song].loop) playhead = 0;
+      else { if (on) finish(); else { playhead = 0; paint(); paintTime(); } return; }
     }
     if (ctx && timer) {
       retireSong(); createSongBus();

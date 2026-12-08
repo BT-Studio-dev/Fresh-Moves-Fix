@@ -33,7 +33,7 @@ function createPlayer(saved = {}, unsupported = false, broken = false) {
     createGain(){return new Gain()} createOscillator(){return new Oscillator()}
     resume(){this.state='running'} suspend(){this.state='suspended'}
   }
-  const radios=songs.map(([value])=>({value,checked:false,matches(s){return s==='[data-music-song]'}}));
+  const radios=[...songs, ['cherry']].map(([value])=>({value,checked:false,matches(s){return s==='[data-music-song]'}}));
   const volumes=[0,1].map(()=>({value:'',attributes:{},matches(s){return s==='[data-music-volume]'},setAttribute(k,v){this.attributes[k]=v}}));
   const outputs=[{textContent:''},{textContent:''}], name={textContent:''}, time={textContent:''}, state={textContent:''}, check={checked:false}, seekControl={value:'0',setAttribute(){},matches(s){return s==='[data-music-seek]'}};
   const mute={textContent:'',attrs:{},setAttribute(k,v){this.attrs[k]=v},closest(s){return s==='[data-music-mute]' ? this : null},matches(){return false}};
@@ -90,6 +90,24 @@ for (const [id, name, seconds, duration] of songs) {
   q.context.currentTime+=5.2; q.tick(200); assert.equal(q.storage['fmf-music'],'off',`${name}: seek retains end time`); assert.equal(q.time.textContent,`0:00 / ${duration}`);
   console.log(`PASS ${name}: generated notes, common volume path, 0–100%, ${duration} stop, pause, seek, restart, switching`);
 }
+// The new original 70 BPM track is the only automatically looping song.
+const looping=createPlayer(); looping.choose('cherry');
+assert.equal(looping.name.textContent,'Cherry Night'); assert(!looping.context);
+looping.gesture(); assert(!looping.context, 'unrelated interaction must not start music');
+looping.play(true); assert.equal(looping.gainNodes[0].gain.target,.35, 'new listeners default to 35%');
+const loopStart=looping.oscillators[0].started, loopLength=16*240/70;
+looping.context.currentTime=loopStart+loopLength-.3; looping.tick(200);
+assert(looping.oscillators.some(o=>o.started >= loopStart+loopLength-1e-7), 'next loop scheduled before boundary');
+looping.context.currentTime=loopStart+loopLength+.3; looping.tick(200); looping.tick(500);
+assert.equal(looping.storage['fmf-music'],'on'); assert(looping.check.checked); assert.equal(looping.time.textContent,'0:00 / 0:54');
+looping.context.currentTime=loopStart+2*loopLength+1.5; looping.tick(200); looping.tick(500); assert.equal(looping.time.textContent,'0:01 / 0:54');
+looping.play(false); assert.equal(looping.storage['fmf-music'],'off'); assert.equal(looping.time.textContent,'0:01 / 0:54');
+looping.play(true); looping.seek(loopLength-5); looping.context.currentTime+=5.2; looping.tick(200); looping.tick(500);
+assert.equal(looping.storage['fmf-music'],'on','seek still loops');
+looping.fire('click',looping.mute); assert.equal(looping.gainNodes[0].gain.target,0); looping.fire('click',looping.mute); assert.equal(looping.gainNodes[0].gain.target,.35);
+looping.choose('calm'); assert.equal(looping.storage['fmf-song'],'calm');
+const restoredCherry=createPlayer({'fmf-song':'cherry','fmf-volume':'61','fmf-music':'on'}); restoredCherry.gesture(); assert(!restoredCherry.context); restoredCherry.play(true); assert.equal(restoredCherry.gainNodes[0].gain.target,.61);
+console.log('PASS Cherry Night: 70 BPM loop, explicit playback, 35% default, pause, seek, mute and saved volume');
 const restored=createPlayer({'fmf-song':'left','fmf-volume':'0'}); restored.choose('left'); restored.play(true); assert.equal(restored.gainNodes[0].gain.target,0,'saved zero volume is restored');
 console.log('PASS saved zero volume');
 const videoMusic = createPlayer(); videoMusic.play(true);

@@ -144,7 +144,7 @@ document.documentElement.setAttribute("data-music-button",mb==="off"?"off":"on")
     <span class="snd-card"><span class="snd-box">
       <span class="snd-head">${ICON.music} <b data-music-state>Music: off</b> <i data-music-time>0:00 / 3:34</i></span>
       <label class="snd-line"><input type="checkbox" data-music-check> Play music <i data-music-name>Calm</i></label>
-      <label class="snd-line">Volume <input type="range" min="0" max="100" value="40" data-music-volume> <span data-music-volume-value>40%</span></label>
+      <label class="snd-line">Volume <input type="range" min="0" max="100" value="35" data-music-volume> <span data-music-volume-value>35%</span></label>
       <button type="button" class="snd-more" data-music-mute aria-pressed="false">Mute music</button>
       <a class="snd-more" href="${up}settings/#music">${ICON.gear} Music settings</a>
     </span></span>
@@ -1299,13 +1299,14 @@ write("settings/index.html", page({
       <label class="mtile"><input type="radio" name="song" value="left" data-music-song><span><b>Player Left</b><small>Original sad instrumental, 3:20</small></span></label>
       <label class="mtile"><input type="radio" name="song" value="horizon" data-music-song><span><b>Quiet Horizons</b><small>Original gentle piano and ambient pads, 3:36</small></span></label>
       <label class="mtile"><input type="radio" name="song" value="fading" data-music-song><span><b>Fading Lights</b><small>Original sad piano instrumental, 3:48</small></span></label>
+      <label class="mtile"><input type="radio" name="song" value="cherry" data-music-song><span><b>Cherry Night</b><small>Original ambient synth loop, 70 BPM</small></span></label>
     </div>
     <p class="elabel">Player</p>
     <div class="mtiles">
       <label class="mtile"><input type="checkbox" data-music-check><span><b>Play music</b><small data-music-state role="status" aria-live="polite">Music: off</small></span><i data-music-time>0:00 / 3:34</i></label>
       <label class="mtile"><input type="checkbox" id="music-button-visibility" checked><span><b>Show music button</b><small>Show the music control in the top bar</small></span></label><p id="music-button-status" role="status" aria-live="polite" hidden></p>
       <label class="mtile"><span><b>Song position</b></span><input type="range" min="0" max="214" value="0" step="1" data-music-seek aria-label="Song position"></label>
-      <label class="mtile"><span class="mt-ic">${ICON.music}</span><span><b>Volume</b></span><input type="range" min="0" max="100" value="40" data-music-volume><span data-music-volume-value>40%</span></label>
+      <label class="mtile"><span class="mt-ic">${ICON.music}</span><span><b>Volume</b></span><input type="range" min="0" max="100" value="35" data-music-volume><span data-music-volume-value>35%</span></label>
       <button type="button" class="btn ghost" data-music-mute aria-pressed="false">Mute music</button>
     </div>
     <p class="shint">${ICON.info} Music continues as you browse the site. The top-bar button can be hidden here.</p>
