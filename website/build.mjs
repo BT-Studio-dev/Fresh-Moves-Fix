@@ -1024,6 +1024,13 @@ write("paint/index.html", page({
     <h3 class="ehead"><img class="tool-img" src="../icon-paint-pixel.svg" alt="" width="44" height="44"><span><b>Tools</b><small>Pick a tool, pick a colour, then click the model</small></span></h3>
     <div class="ptools" id="ptools" role="group" aria-label="Painting tools">
       <button type="button" data-tool="pen" title="Pen (B)">${svg('<path d="M4 18l2-4L16 4l4 4L10 18l-4 2H4zM14 6l4 4M6 14l4 4"/>')}<span>Pen</span></button>
+      <button type="button" data-tool="line" title="Draw a straight line on one face">${svg('<path d="M4 20L20 4"/>')}<span>Line</span></button>
+      <button type="button" data-tool="gradient" title="Draw a gradient from the primary to the secondary colour on one face">${svg('<path d="M4 4h16v16H4zM8 4v16M12 4v16M16 4v16"/>')}<span>Gradient</span></button>
+      <button type="button" data-tool="recolor" title="Replace matching pixels on one face">${svg('<circle cx="12" cy="12" r="8"/><path d="M12 4v16"/>')}<span>Recolour</span></button>
+      <button type="button" data-tool="random" title="Paint a random colour on each pixel">${svg('<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M8 8h.01M16 8h.01M12 12h.01M8 16h.01M16 16h.01"/>')}<span>Random</span></button>
+      <button type="button" data-tool="select" title="Select a rectangular area in 2D view">${svg('<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>')}<span>Select (2D)</span></button>
+      <button type="button" data-tool="stamp" title="Copy the selected area in 2D view">${svg('<path d="M8 12V9a4 4 0 1 1 8 0v3l3 3v3H5v-3zM5 21h14"/>')}<span>Stamp (2D)</span></button>
+      <button type="button" data-tool="hand" title="Rotate the 3D model without painting">${ICON.hand}<span>Rotate</span></button>
       <button type="button" data-tool="erase" title="Eraser (E)">${svg('<path d="M3 15l9-10 8 7-7 8H8zM8 20h13M8 10l8 7"/>')}<span>Eraser</span></button>
       <button type="button" data-tool="fill" title="Fill one side of a body part (G)">${svg('<path d="M4 10l7-7 8 8-7 7zM7 7l8 8M3 20h11M19 15v2h2v2h-3v-2z"/>')}<span>Fill</span></button>
       <button type="button" data-tool="pick" title="Take a colour from the skin (I)">${svg('<path d="M14 4l2-2 6 6-2 2-2-1-8 8-5 1 1-5 8-8zM13 6l5 5M4 20h2"/>')}<span>Take colour</span></button>
@@ -1040,6 +1047,8 @@ write("paint/index.html", page({
     <h3 class="ehead"><span class="tool-ic">${ICON.brush}</span><span><b>Colour &amp; layers</b><small>Choose your colours and paint layer</small></span></h3>
     <p class="elabel">Colour</p>
     <p class="prow painter-main-colour"><span class="pnow" id="pnow"></span> <input type="color" id="pcolor" data-inline-picker value="#3b82c4" aria-label="Colour"> <input type="text" id="phex" class="phex" value="#3b82c4" maxlength="7" spellcheck="false" aria-label="Colour code"></p>
+    <p class="prow"><label>Secondary colour <input type="color" id="pcolor2" value="#ffffff" aria-label="Secondary colour"></label> <button type="button" class="btn ghost" id="pswap-colours">Swap colours</button></p>
+    <p class="elabel">My palette</p><div class="psws" id="pcustompalette" aria-label="Saved colours"></div><p class="prow"><button type="button" class="btn ghost" id="padd-colour">Add current colour</button> <button type="button" class="btn ghost" id="premove-colour">Remove current colour</button></p>
     <p class="elabel">Recent</p>
     <div class="psws" id="precent"></div>
     <p class="elabel">Skin palette</p>
@@ -1053,6 +1062,7 @@ write("paint/index.html", page({
     <p class="elabel">Paint on</p>
     <div class="painter-layer-choice" role="group" aria-label="Paint layer"><label><input type="radio" name="player" value="0" checked><span>Base</span></label><label><input type="radio" name="player" value="1"><span>Overlay</span></label></div>
     <input type="checkbox" id="pshow" checked hidden tabindex="-1" aria-hidden="true">
+    <details class="painter-layer-actions"><summary>Layer actions</summary><p>These actions affect the whole selected layer and can be undone.</p><p class="prow"><button type="button" class="btn ghost" id="pcopy-layer">Copy selected layer to other layer</button><button type="button" class="btn ghost" id="pclear-layer">Clear selected layer</button></p></details>
     <div class="painter-layers">
       <h4>Part visibility</h4>
       <p><small>Show or hide each part in the 3D preview. Hidden parts are dimmed in 2D but are not erased from your skin.</small></p>
@@ -1069,6 +1079,8 @@ write("paint/index.html", page({
       <button type="button" class="pickb" data-name="Alex" data-slim="1" data-skin="${skinData("slim/alex.png")}"><img src="../icon-alex.png" alt="" width="36" height="36"><span><b>Alex</b><small>Default skin</small></span></button>
       <button type="button" class="pickb" data-name="Dummy" data-skin="${"data:image/png;base64," + fs.readFileSync(path.join(here, "painter-dummy.png")).toString("base64")}"><img src="../icon-painter-dummy.png" alt="" width="36" height="36"><span><b>Dummy</b><small>Custom skin</small></span></button>
     </div>
+    <p class="prow"><label for="pusername">Minecraft username</label> <input id="pusername" type="text" maxlength="16" autocomplete="off" placeholder="Java username"> <button type="button" class="btn ghost" id="pusername-load">Load skin</button></p>
+    <p><small>Username lookup sends the name to mc-heads.net. Your current painting is not uploaded.</small></p>
     <p class="elabel">Format</p>
     <div class="pick">
       <label class="pickb"><input type="radio" name="pfmt" id="pfmtwide" value="wide" checked><span><b>Steve</b><small>Wide arms</small></span></label>
@@ -1082,10 +1094,10 @@ write("paint/index.html", page({
     <h3 class="ehead"><span><b id="painter-view-title">3D model</b><small id="painter-view-help">Click the model to paint; right click paints with the second colour. Drag next to the model to turn it. Mouse wheel = zoom.</small></span></h3>
     <div class="painter-brush-controls"><p class="prow"><span>Size</span> <span class="pviews psize"><button type="button" data-psize="1" class="on" aria-pressed="true">1</button><button type="button" data-psize="2" aria-pressed="false">2</button><button type="button" data-psize="3" aria-pressed="false">3</button><button type="button" data-psize="4" aria-pressed="false">4</button></span>
       <label title="Paints the left and the right half of the player at the same time"><input type="checkbox" id="psym"> Symmetry</label>
-      <label><input type="checkbox" id="pgrid" checked> Pixel grid</label><button type="button" class="btn ghost" id="pclear">Empty skin</button></p></div>
+      <label><input type="checkbox" id="pgrid" checked> Pixel grid</label><button type="button" class="btn ghost" id="pclear">Empty skin</button> <button type="button" class="btn ghost" id="pfit">Fit model</button></p></div>
     ${backdropControls}
     <canvas id="p3d" class="p3d" width="460" height="560"></canvas>
-    <div id="p2d-view" hidden><p class="painter-flat-hint">Paint the flat skin file. Blue outlines are the base layer; orange outlines are the outer layer.</p><canvas id="p2d" class="p2d" width="512" height="512"></canvas><div class="painter-live-preview"><b>Live 3D preview</b><canvas id="p2d-preview" width="180" height="220" role="img" aria-label="Live 3D skin preview"></canvas></div></div>
+    <div id="p2d-view" hidden><p class="painter-flat-hint">Paint the flat skin file. Select a rectangle, then use Stamp to copy it. Blue outlines are the base layer; orange outlines are the outer layer.</p><p class="prow"><label for="p2d-zoom">2D zoom</label> <input id="p2d-zoom" type="range" min="100" max="500" step="25" value="100"> <output id="p2d-zoom-value" for="p2d-zoom">100%</output></p><div class="painter-flat-viewport"><canvas id="p2d" class="p2d" width="512" height="512"></canvas></div><div class="painter-live-preview"><b>Live 3D preview</b><canvas id="p2d-preview" width="180" height="220" role="img" aria-label="Live 3D skin preview"></canvas></div></div>
     <div id="p3d-controls">
     <div class="pbar" role="group" aria-label="3D model buttons">
       <button type="button" id="pbsneak" data-tip="Sneak" aria-label="Sneak" aria-pressed="false">${svg('<circle cx="9" cy="5" r="2.2"/><path d="M3 21v-2a5 5 0 0 1 5-5h2a5 5 0 0 1 3 1"/><path d="M18 11v9"/><path d="M14.5 17l3.5 3.5 3.5-3.5"/>')}</button>

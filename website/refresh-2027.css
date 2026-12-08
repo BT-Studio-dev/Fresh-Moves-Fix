@@ -260,3 +260,7 @@ header.top button.snd-more { width: 100%; background: var(--fmf-popup-control, v
   .home-hero, .projects-heading { padding: 24px; }
   .projects-heading-art { display: none; }
 }
+
+/* Keep the enlarged flat texture inside its own scrollable viewport. */
+.painter-flat-viewport { width: 100%; max-width: 512px; overflow: auto; margin: 0 auto; }
+.painter-page .paint .painter-flat-viewport canvas.p2d { display: block; width: var(--flat-zoom, 100%); max-width: none; }

@@ -16,6 +16,7 @@
   let yaw = 0.55, pitch = 0.15, zoom = 0.9, hover = null, dirty = true, dead = false, raf = 0;
   const hidden = {}, hiddenLayers = {};
   const undo = [], redo = [];
+  let selection = null; // 2D texture rectangle, independent of skin pixels
   let stroke = null; // { before, changed, seen, last }
   let picks = [];    // what can be clicked in the 3D picture
 
@@ -188,10 +189,11 @@
       }
     }
     g2.lineWidth = 1;
-    for (const r of faceRects()) {
+    if (grid) for (const r of faceRects()) {
       g2.strokeStyle = r[4] ? "rgba(255,170,60,.85)" : "rgba(80,170,255,.85)";
       g2.strokeRect(r[0] * S + 0.5, r[1] * S + 0.5, r[2] * S - 1, r[3] * S - 1);
     }
+    if (selection) { const x = Math.min(selection.a[0], selection.b[0]), y = Math.min(selection.a[1], selection.b[1]), w = Math.abs(selection.a[0]-selection.b[0])+1, h = Math.abs(selection.a[1]-selection.b[1])+1; g2.strokeStyle = "#ffffff"; g2.lineWidth = 2; g2.setLineDash([5, 3]); g2.strokeRect(x*S+1,y*S+1,w*S-2,h*S-2); g2.setLineDash([]); }
     if (hover) { g2.strokeStyle = "#fff"; g2.lineWidth = 2; g2.strokeRect(hover[0] * S, hover[1] * S, S, S); g2.strokeStyle = "#000"; g2.lineWidth = 1; g2.strokeRect(hover[0] * S + 0.5, hover[1] * S + 0.5, S - 1, S - 1); }
   }
   function frame() { if (dead) return;
@@ -308,6 +310,15 @@
     if (tool === "pick") { if (px[o + 3]) { setColor([px[o], px[o + 1], px[o + 2]]); setAlpha(px[o + 3]); remember(); } return; }
     if (stroke.seen[key]) return; stroke.seen[key] = 1;
     if (tool === "pen") { px[o] = color[0]; px[o + 1] = color[1]; px[o + 2] = color[2]; px[o + 3] = alpha; }
+    else if (tool === "random") { px[o] = Math.floor(Math.random()*256); px[o+1] = Math.floor(Math.random()*256); px[o+2] = Math.floor(Math.random()*256); px[o+3] = alpha; }
+    else if (tool === "recolor") {
+      const found = locate(x, y); if (!found) return;
+      const r = found[4], original = [px[o], px[o+1], px[o+2], px[o+3]];
+      for (let j = r[1]; j < r[1]+r[3]; j++) for (let i = r[0]; i < r[0]+r[2]; i++) {
+        const z = (j*64+i)*4;
+        if (original.every((v, k) => px[z+k] === v)) { px[z] = color[0]; px[z+1] = color[1]; px[z+2] = color[2]; px[z+3] = alpha; stroke.seen[j*64+i] = 1; }
+      }
+    }
     else if (tool === "tone") { const k = Math.round(Math.random() * 28) - 14; px[o] = color[0] + k; px[o + 1] = color[1] + k; px[o + 2] = color[2] + k; px[o + 3] = alpha; } // the colour, a little lighter or darker each pixel
     else if (tool === "erase") { px[o] = px[o + 1] = px[o + 2] = px[o + 3] = 0; }
     else if (tool === "fill") { if (!fill(x, y)) return; }
@@ -317,7 +328,7 @@
   function begin() { stroke = { before: new Uint8ClampedArray(px), changed: false, seen: {}, last: null }; }
   function end() {
     if (!stroke) return;
-    if (stroke.changed) { undo.push(stroke.before); if (undo.length > 80) undo.shift(); redo.length = 0; if (tool === "pen" || tool === "fill" || tool === "tone") remember(); autosave(); buttons(); }
+    if (stroke.changed) { undo.push(stroke.before); if (undo.length > 80) undo.shift(); redo.length = 0; if (tool === "pen" || tool === "fill" || tool === "tone" || tool === "line" || tool === "gradient" || tool === "recolor") remember(); autosave(); buttons(); }
     stroke = null;
   }
   function showFormat() { $("pfmtslim").checked = slim; $("pfmtwide").checked = !slim; }
@@ -361,22 +372,25 @@
 
   // ---------- loading and saving ----------
   function say(t, bad) { const m = $("pmsg"); m.textContent = t; m.style.color = bad ? "#e5534b" : ""; }
-  function loadUrl(url, name, forceSlim, first) {
-    const im = new Image();
+  let loadRequest = 0;
+  function loadUrl(url, name, forceSlim, first, remote) {
+    const request = ++loadRequest;
+    const im = new Image(); if (remote) im.crossOrigin = "anonymous";
     im.onload = () => {
+      if (request !== loadRequest) return;
       if (im.width !== 64 || (im.height !== 64 && im.height !== 32)) { say("This picture is " + im.width + " x " + im.height + ". A Minecraft skin must be 64 x 64 pixels.", true); return; }
       const c = document.createElement("canvas"); c.width = c.height = 64; const x = c.getContext("2d");
       x.drawImage(im, 0, 0);
       if (im.height === 32) { x.drawImage(c, 0, 16, 16, 16, 16, 48, 16, 16); x.drawImage(c, 40, 16, 16, 16, 32, 48, 16, 16); } // old skin: copy right leg and arm to the left ones
-      const d = x.getImageData(0, 0, 64, 64).data;
+      let d; try { d = x.getImageData(0, 0, 64, 64).data; } catch (e) { say("Could not read that skin. Try uploading a PNG instead.", true); return; }
       if (!first) { undo.push(new Uint8ClampedArray(px)); redo.length = 0; }
-      px = new Uint8ClampedArray(d);
+      px = new Uint8ClampedArray(d); selection = null;
       slim = forceSlim === undefined ? px[(20 * 64 + 54) * 4 + 3] === 0 : forceSlim;
       showFormat(); updateSkinPalette();
       dirty = true; buttons(); if (!first) autosave();
       say(name ? "Loaded: " + name : "");
     };
-    im.onerror = () => say("This file could not be read as a picture.", true);
+    im.onerror = () => { if (request === loadRequest) say(remote ? "Could not load that username. Try again or upload a PNG." : "This file could not be read as a picture.", true); };
     im.src = url;
   }
   function loadFile(f) {
@@ -404,12 +418,13 @@
   const d3 = (e) => {
     e.preventDefault(); try { cv3.setPointerCapture(e.pointerId); } catch (x) {}
     const hit = e.button === 0 || e.button === 2 ? pick(at(cv3, e)) : null;
-    if (hit) { mode = "paint"; alt(e.button === 2); begin(); apply(hit[0], hit[1]); } else { mode = "turn"; drag = [e.clientX, e.clientY, yaw, pitch]; cv3.style.cursor = "grabbing"; }
+    if ((tool === "select" || tool === "stamp") && hit) { say("Select and stamp are available in the 2D view.", true); return; }
+    if (hit && tool !== "hand") { mode = "paint"; alt(e.button === 2); begin(); if (tool === "line" || tool === "gradient") { stroke.start = hit; shape(hit); } else apply(hit[0], hit[1]); } else { mode = "turn"; drag = [e.clientX, e.clientY, yaw, pitch]; cv3.style.cursor = "grabbing"; }
   };
   const m3 = (e) => {
     if (mode === "turn") { yaw = drag[2] + (e.clientX - drag[0]) * 0.012; pitch = Math.max(-1.45, Math.min(1.45, drag[3] + (e.clientY - drag[1]) * 0.012)); dirty = true; return; }
     const hit = pick(at(cv3, e));
-    if (mode === "paint" && hit) apply(hit[0], hit[1]);
+    if (mode === "paint" && hit) { if (tool === "line" || tool === "gradient") shape(hit); else apply(hit[0], hit[1]); }
     if ((hover && !hit) || (hit && (!hover || hover[0] !== hit[0] || hover[1] !== hit[1]))) { hover = hit; dirty = true; }
     cv3.style.cursor = hit ? "crosshair" : "grab";
   };
@@ -422,13 +437,46 @@
     let x0 = a[0], y0 = a[1]; const x1 = b[0], y1 = b[1], dx = Math.abs(x1 - x0), dy = -Math.abs(y1 - y0), sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1; let err = dx + dy;
     for (let n = 0; n < 200; n++) { apply(x0, y0); if (x0 === x1 && y0 === y1) break; const e2 = 2 * err; if (e2 >= dy) { err += dy; x0 += sx; } if (e2 <= dx) { err += dx; y0 += sy; } }
   };
-  const d2 = (e) => { if (e.button !== 0 && e.button !== 2) return; alt(e.button === 2); e.preventDefault(); try { cv2.setPointerCapture(e.pointerId); } catch (x) {} down2 = true; begin(); const c = cell(e); stroke.last = c; apply(c[0], c[1]); };
+  // Preview from the original pixels on every move, then commit one undo step.
+  function shape(to) {
+    if (!stroke || !stroke.start) return;
+    const a = stroke.start, fromFace = locate(a[0], a[1]), toFace = locate(to[0], to[1]);
+    if (!fromFace || !toFace || fromFace[0] !== toFace[0] || fromFace[1] !== toFace[1]) return;
+    px.set(stroke.before); stroke.seen = {}; stroke.changed = false;
+    const selectedTool = tool, primary = color, secondary = color2;
+    const steps = Math.max(Math.abs(to[0]-a[0]), Math.abs(to[1]-a[1]));
+    tool = "pen";
+    for (let n = 0; n <= steps; n++) {
+      const t = steps ? n / steps : 0;
+      if (selectedTool === "gradient") color = primary.map((v, i) => Math.round(v + (secondary[i] - v) * t));
+      apply(Math.round(a[0] + (to[0]-a[0])*t), Math.round(a[1] + (to[1]-a[1])*t));
+    }
+    color = primary; tool = selectedTool; dirty = true;
+  }
+  const inTexture = c => c[0] >= 0 && c[1] >= 0 && c[0] < 64 && c[1] < 64;
+  const d2 = (e) => {
+    if ((e.button !== 0 && e.button !== 2) || tool === "hand") return;
+    const c = cell(e); if (!inTexture(c)) return;
+    e.preventDefault(); try { cv2.setPointerCapture(e.pointerId); } catch (x) {}
+    if (tool === "select") { selection = {a:c, b:c}; down2 = true; dirty = true; return; }
+    if (tool === "stamp") {
+      if (!selection) { say("Select a rectangle in 2D before stamping.", true); return; }
+      const x = Math.min(selection.a[0],selection.b[0]), y = Math.min(selection.a[1],selection.b[1]);
+      const width = Math.abs(selection.a[0]-selection.b[0])+1, height = Math.abs(selection.a[1]-selection.b[1])+1;
+      begin(); const source = stroke.before;
+      for(let j=0;j<height;j++) for(let i=0;i<width;i++) { if(c[0]+i>=64 || c[1]+j>=64) continue; const a=((y+j)*64+x+i)*4, b=((c[1]+j)*64+c[0]+i)*4; for(let k=0;k<4;k++) px[b+k]=source[a+k]; }
+      stroke.changed = px.some((v, i) => v !== source[i]); dirty = true; end(); return;
+    }
+    alt(e.button === 2); down2 = true; begin(); stroke.last = c;
+    if (tool === "line" || tool === "gradient") { stroke.start = c; shape(c); } else apply(c[0], c[1]);
+  };
   const m2 = (e) => {
-    const c = cell(e), inside = c[0] >= 0 && c[1] >= 0 && c[0] < 64 && c[1] < 64;
-    if (down2 && stroke) { if (tool === "fill" || tool === "pick") apply(c[0], c[1]); else line(stroke.last, c); stroke.last = c; }
+    const c = cell(e), inside = inTexture(c);
+    if (down2 && tool === "select" && selection && inside) { selection.b = c; }
+    else if (down2 && stroke && inside) { if (tool === "line" || tool === "gradient") shape(c); else if (tool === "fill" || tool === "pick") apply(c[0], c[1]); else line(stroke.last, c); stroke.last = c; }
     hover = inside ? c : null; dirty = true;
   };
-  const u2 = () => { if (down2) { end(); alt(false); } down2 = false; };
+  const u2 = () => { if (down2 && tool !== "select") { end(); alt(false); } down2 = false; };
   const leave = () => { if (hover && !mode && !down2) { hover = null; dirty = true; } };
   cv3.addEventListener("pointerdown", d3); cv3.addEventListener("pointermove", m3); cv3.addEventListener("pointerup", u3); cv3.addEventListener("pointercancel", u3);
   cv3.addEventListener("pointerleave", leave); cv3.addEventListener("wheel", w3, { passive: false }); cv3.addEventListener("contextmenu", noMenu); cv2.addEventListener("contextmenu", noMenu);
@@ -437,6 +485,19 @@
 
   // ---------- buttons ----------
   document.querySelectorAll("#ptools button").forEach((b) => b.addEventListener("click", () => useTool(b.dataset.tool)));
+  $("pcolor2").addEventListener("input", (e) => { color2 = fromHex(e.target.value); });
+  $("pswap-colours").addEventListener("click", () => { const old = color.slice(); setColor(color2); color2 = old; $("pcolor2").value = hex(color2); remember(); });
+  let customPalette = [];
+  try { const saved = JSON.parse(localStorage.getItem("fmf-paint-palette") || "[]"); if (Array.isArray(saved)) customPalette = [...new Set(saved.filter(c => typeof c === "string" && /^#[0-9a-f]{6}$/i.test(c)).map(c => c.toLowerCase()))].slice(0, 32); } catch (e) {}
+  function showPalette() {
+    const box = $("pcustompalette"); box.textContent = "";
+    customPalette.forEach((c) => { const b = document.createElement("button"); b.type = "button"; b.className = "psw"; b.style.background = c; b.dataset.c = c; b.title = c; b.setAttribute("aria-label", "Use saved colour " + c); box.appendChild(b); });
+    try { localStorage.setItem("fmf-paint-palette", JSON.stringify(customPalette)); } catch (e) {}
+    syncSwatches();
+  }
+  $("padd-colour").addEventListener("click", () => { const c = hex(color); if (!customPalette.includes(c) && customPalette.length < 32) customPalette.push(c); showPalette(); });
+  $("premove-colour").addEventListener("click", () => { customPalette = customPalette.filter(c => c !== hex(color)); showPalette(); });
+  showPalette();
   $("pcolor").addEventListener("input", (e) => setColor(fromHex(e.target.value)));
   document.querySelectorAll("[data-psize]").forEach((b) => b.addEventListener("click", () => { size = Number(b.dataset.psize) || 1; document.querySelectorAll("[data-psize]").forEach((q) => { const on = q === b; q.classList.toggle("on", on); q.setAttribute("aria-pressed", on ? "true" : "false"); }); }));
   if ($("psym")) $("psym").addEventListener("change", (e) => { symmetry = e.target.checked; });
@@ -444,6 +505,7 @@
   if ($("palpha")) $("palpha").addEventListener("input", (e) => setAlpha((Number(e.target.value) || 100) * 2.55));
   $("phex").addEventListener("input", (e) => { let v = e.target.value.trim(); if (v[0] !== "#") v = "#" + v; if (/^#[0-9a-fA-F]{6}$/.test(v)) setColor(fromHex(v), true); });
   const swatch = (e) => { const c = e.target && e.target.dataset && e.target.dataset.c; if (c) { setColor(fromHex(c)); remember(); if (tool === "erase" || tool === "pick") useTool("pen"); } };
+  $("pcustompalette").addEventListener("click", swatch);
   $("ppalette").addEventListener("click", swatch); $("pskinpalette").addEventListener("click", swatch); $("precent").addEventListener("click", swatch); $("pshades").addEventListener("click", swatch);
   $("pcolor").addEventListener("change", remember);
   $("phex").addEventListener("change", () => { if (/^#?[0-9a-fA-F]{6}$/.test($("phex").value.trim())) remember(); });
@@ -458,9 +520,34 @@
     if (e.dataTransfer && e.dataTransfer.files.length) loadFile(e.dataTransfer.files[0]);
     else say("Drop a PNG skin file here.", true);
   });
+  $("pusername-load").addEventListener("click", () => {
+    const name = $("pusername").value.trim();
+    if (!/^[A-Za-z0-9_]{1,16}$/.test(name)) { say("Enter a valid Minecraft Java username (1–16 letters, numbers or underscores).", true); return; }
+    say("Loading skin from mc-heads.net…");
+    loadUrl("https://mc-heads.net/skin/" + encodeURIComponent(name), name, undefined, false, true);
+  });
   $("pfile").addEventListener("change", (e) => { loadFile(e.target.files[0]); e.target.value = ""; });
   document.querySelectorAll("#pstart button").forEach((b) => b.addEventListener("click", () => loadUrl(b.dataset.skin, b.dataset.name, b.dataset.slim ? b.dataset.slim === "1" : undefined)));
-  $("pclear").addEventListener("click", () => { undo.push(new Uint8ClampedArray(px)); redo.length = 0; px = new Uint8ClampedArray(64 * 64 * 4); dirty = true; autosave(); buttons(); say("Empty skin. Use Undo to get the old one back."); });
+  function layerAction(copy) {
+    const P = parts(), before = new Uint8ClampedArray(px);
+    for (const part of P.filter(p => p[10] === target)) {
+      const source = rects(part[1], part[2], part[3], part[4], part[5]);
+      const other = P.find(p => p[0] === part[0] && p[10] !== target);
+      const dest = copy ? rects(other[1], other[2], other[3], other[4], other[5]) : source;
+      source.forEach((r, face) => { const d = dest[face]; for (let y = 0; y < r[3]; y++) for (let x = 0; x < r[2]; x++) {
+        const from = ((r[1]+y)*64+r[0]+x)*4, to = ((d[1]+y)*64+d[0]+x)*4;
+        for (let c = 0; c < 4; c++) px[to+c] = copy ? before[from+c] : 0;
+      } });
+    }
+    if (px.every((v, i) => v === before[i])) return;
+    undo.push(before); if (undo.length > 80) undo.shift(); redo.length = 0; dirty = true; autosave(); buttons();
+    say(copy ? "Layer copied. Use Undo to restore it." : "Layer cleared. Use Undo to restore it.");
+  }
+  $("pcopy-layer").addEventListener("click", () => layerAction(true));
+  $("pclear-layer").addEventListener("click", () => layerAction(false));
+  $("p2d-zoom").addEventListener("input", (e) => { const value = Math.max(100, Math.min(500, Number(e.target.value) || 100)); cv2.style.setProperty("--flat-zoom", value + "%"); $("p2d-zoom-value").textContent = value + "%"; });
+  $("pfit").addEventListener("click", () => { yaw = 0.55; pitch = 0.15; zoom = 0.9; $("pzoom").value = String(zoom); dirty = true; });
+  $("pclear").addEventListener("click", () => { undo.push(new Uint8ClampedArray(px)); redo.length = 0; px = new Uint8ClampedArray(64 * 64 * 4); selection = null; dirty = true; autosave(); buttons(); say("Empty skin. Use Undo to get the old one back."); });
   document.querySelectorAll("input[name=pfmt]").forEach((r) => r.addEventListener("change", () => {
     if (!r.checked) return;
     const want = r.value === "slim"; if (want === slim) return;
