@@ -264,3 +264,9 @@ header.top button.snd-more { width: 100%; background: var(--fmf-popup-control, v
 /* Keep the enlarged flat texture inside its own scrollable viewport. */
 .painter-flat-viewport { width: 100%; max-width: 512px; overflow: auto; margin: 0 auto; }
 .painter-page .paint .painter-flat-viewport canvas.p2d { display: block; width: var(--flat-zoom, 100%); max-width: none; }
+
+/* Original, static night landscape for the homepage only. */
+.home-night-landscape { position: fixed; inset: 0; z-index: -1; pointer-events: none; background: #101a2c url("home-night-landscape.svg") center center / cover no-repeat; }
+html[data-background="off"] .home-night-landscape { display: none; }
+/* The site's older purple clouds belong to the former backdrop, not this landscape. */
+html:has(.home-night-landscape) body::after { display: none; }
