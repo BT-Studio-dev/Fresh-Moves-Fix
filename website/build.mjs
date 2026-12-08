@@ -129,6 +129,7 @@ document.documentElement.setAttribute("data-music-button",mb==="off"?"off":"on")
 <link rel="stylesheet" href="${up}refresh-2027.css?v=${ver("refresh-2027.css")}">
 </head>
 <body${active === "account" ? ' class="account-page"' : ""}>
+<div class="site-night-landscape" aria-hidden="true"></div>
 <header class="top"><div class="bar">
   <a class="brand" href="${up || "./"}"><img src="${up}pack.png" alt=""><span>Fresh Moves Fix</span></a>
   <nav aria-label="Main navigation">
@@ -1823,8 +1824,7 @@ write("index.html", page({
   title: "Fresh Moves Fix - player animations for Minecraft",
   active: "home",
   description: "A fork of the Fresh Moves resource pack: smoother player animations and animated eyes, with builds for Minecraft 1.20 to 26.3.",
-  body: `<div class="home-night-landscape" aria-hidden="true"></div>
-<main id="main" class="wrap home-page">
+  body: `<main id="main" class="wrap home-page">
 <div class="hero home-hero">
   <div class="hero-art"><img src="pack.png" alt="Fresh Moves Fix pack icon" width="180" height="180"><span class="hero-art-caption">JAVA EDITION</span></div>
   <div class="txt">

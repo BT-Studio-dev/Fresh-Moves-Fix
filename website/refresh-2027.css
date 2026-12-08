@@ -137,9 +137,15 @@ html.fmf-glass-blur :is(.card, a.tool, .project-card, .text-card, .owner-profile
 }
 html[data-theme="glass"].fmf-glass-blur :is(.card, a.tool, .project-card, .text-card, .owner-profile, .home-heading, .projects-heading, .home-hero, .ed .panel.ecard, .set .menu, .set .box, .versions a.ver, .editor-info-card) { background: rgba(18,30,27,.82); }
 html[data-theme="glass"]:not(.fmf-glass-blur) { --panel: #202f28; --bg: #0a1210; }
+/* OLED glass retains dark readable surfaces while making card edges visible. */
+html[data-theme="oled"].fmf-glass-blur :is(.card, a.tool, .project-card, .text-card, .owner-profile, .home-heading, .projects-heading, .home-hero, .ed .panel.ecard, .set .menu, .set .box, .versions a.ver, .editor-info-card) {
+  background: rgba(18, 24, 22, .88);
+  border-color: #53665d;
+}
 @media (prefers-reduced-transparency: reduce) {
   html.fmf-glass-blur :is(.card, a.tool, .project-card, .text-card, .owner-profile, .home-heading, .projects-heading, .home-hero, .ed .panel.ecard, .set .menu, .set .box, .versions a.ver, .editor-info-card) { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--panel); }
   html[data-theme="glass"].fmf-glass-blur :is(.card, a.tool, .project-card, .text-card, .owner-profile, .home-heading, .projects-heading, .home-hero, .ed .panel.ecard, .set .menu, .set .box, .versions a.ver, .editor-info-card) { background: #202f28; }
+  html[data-theme="oled"].fmf-glass-blur :is(.card, a.tool, .project-card, .text-card, .owner-profile, .home-heading, .projects-heading, .home-hero, .ed .panel.ecard, .set .menu, .set .box, .versions a.ver, .editor-info-card) { background: var(--panel); }
 }
 header.top button.snd-more { width: 100%; background: var(--fmf-popup-control, var(--bg)); text-align: start; }
 [data-guide-video-status]:not([hidden]) { display: block; margin-bottom: 6px; }
@@ -265,10 +271,10 @@ header.top button.snd-more { width: 100%; background: var(--fmf-popup-control, v
 .painter-flat-viewport { width: 100%; max-width: 512px; overflow: auto; margin: 0 auto; }
 .painter-page .paint .painter-flat-viewport canvas.p2d { display: block; width: var(--flat-zoom, 100%); max-width: none; }
 
-/* Original, static night landscape for the homepage only. */
-.home-night-landscape { position: fixed; inset: 0; z-index: -1; pointer-events: none; background: #101a2c url("home-night-landscape.svg") center center / cover no-repeat; }
-html[data-background="off"] .home-night-landscape,
-html[data-theme="nightsky"] .home-night-landscape,
-html[data-theme="livesky"] .home-night-landscape { display: none; }
+/* Original, static night landscape throughout the site. */
+.site-night-landscape { position: fixed; inset: 0; z-index: -1; pointer-events: none; background: #101a2c url("home-night-landscape.svg") center center / cover no-repeat; }
+html[data-background="off"] .site-night-landscape,
+html[data-theme="nightsky"] .site-night-landscape,
+html[data-theme="livesky"] .site-night-landscape { display: none; }
 /* The site's older purple clouds belong to the former backdrop, not this landscape. */
-html:not([data-theme="nightsky"]):not([data-theme="livesky"]):has(.home-night-landscape) body::after { display: none; }
+html:not([data-theme="nightsky"]):not([data-theme="livesky"]):has(.site-night-landscape) body::after { display: none; }
