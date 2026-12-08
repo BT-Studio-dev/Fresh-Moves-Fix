@@ -260,25 +260,3 @@ header.top button.snd-more { width: 100%; background: var(--fmf-popup-control, v
   .home-hero, .projects-heading { padding: 24px; }
   .projects-heading-art { display: none; }
 }
-
-/* Homepage-only sky and scenery, behind the site's content. */
-.home-world-background {
-  position: fixed; inset: 0; z-index: -1; pointer-events: none;
-  background: linear-gradient(#35658a, #77a8c4 65%, #b6cbd0);
-}
-.home-world-background[data-world-time="night"] { background: url("night-stars.svg") 0 0 / 480px 280px repeat, linear-gradient(#111a35, #293c5e); }
-.home-world-background::after { content: ""; position: absolute; inset: auto 0 0; height: 42vh; background: url("home-world-terrain.svg") bottom / 100% 100% no-repeat; opacity: .72; }
-.home-world-background[data-world-time="night"]::after { filter: brightness(.68) saturate(.8); opacity: .78; }
-.home-world-sky { position: relative; height: 85px; pointer-events: none; }
-.home-world-sun, .home-world-moon { position: absolute; width: clamp(48px, 5vw, 72px); height: clamp(48px, 5vw, 72px); top: 9px; right: 8%; clip-path: polygon(25% 0,75% 0,75% 8%,92% 8%,92% 25%,100% 25%,100% 75%,92% 75%,92% 92%,75% 92%,75% 100%,25% 100%,25% 92%,8% 92%,8% 75%,0 75%,0 25%,8% 25%,8% 8%,25% 8%); }
-.home-world-sun { background: #ffe8a2; box-shadow: inset -8px -8px #f4c979; }
-.home-world-moon { display: none; background: #e9eef7; box-shadow: inset -8px -8px #aebed2; }
-.home-world-moon::after { content: ""; position: absolute; left: 24%; top: 27%; width: 16%; height: 12%; background: #c1ccdc; box-shadow: 21px 16px #c1ccdc, 4px 29px #c1ccdc; }
-.home-world-sky[data-world-time="night"] .home-world-sun { display: none; }
-.home-world-sky[data-world-time="night"] .home-world-moon { display: block; }
-.home-world-credit { color: var(--muted); font-size: .82rem; }
-.home-world-credit a { text-decoration: underline; text-underline-offset: 2px; }
-html[data-background="off"] :is(.home-world-background, .home-world-sky) { display: none; }
-@media (max-width: 560px) {
-  .home-world-sky { height: 65px; }
-}
