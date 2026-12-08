@@ -5,7 +5,7 @@
 // Settings are stored in localStorage: fmf-music, fmf-volume and fmf-song.
 (function () {
   var on = false, vol = 35, song = "calm";
-  var INFO = { calm: { name: "Calm", len: 214, bars: 64 }, minecraft: { name: "Minecraft", len: 360, bars: 96 }, fresh: { name: "Fresh Moves Fix", len: 160, bars: 64 }, night: { name: "Night Sky", len: 192, bars: 48 }, end: { name: "The End", len: 240, bars: 48 }, left: { name: "Player Left", len: 200, bars: 40 }, horizon: { name: "Quiet Horizons", len: 216, bars: 48 }, fading: { name: "Fading Lights", len: 228, bars: 48 }, cherry: { name: "Cherry Night", len: 16 * 240 / 70, bars: 16, loop: true } };
+  var INFO = { calm: { name: "Calm", len: 214, bars: 64 }, minecraft: { name: "Minecraft", len: 360, bars: 96 }, fresh: { name: "Fresh Moves Fix", len: 160, bars: 64 }, night: { name: "Night Sky", len: 192, bars: 48 }, end: { name: "The End", len: 240, bars: 48 }, left: { name: "Player Left", len: 200, bars: 40 }, horizon: { name: "Quiet Horizons", len: 216, bars: 48 }, fading: { name: "Fading Lights", len: 228, bars: 48 }, cherry: { name: "Cherry Night", len: 16 * 240 / 70, bars: 16, loop: true }, parkour: { name: "Pixel Adventure", len: 16 * 240 / 128, bars: 16, loop: true } };
   try { var saved = localStorage.getItem("fmf-song"); if (INFO[saved]) song = saved; } catch (e) {}
   var muted = false;
   // Always require an explicit play action after a full page load; retain track and volume.
@@ -124,7 +124,12 @@
   var CHERRY_SECTIONS = [
     { bars: 16, chords: [C, G, Am, F], layers: "pas", arp: 3, level: 0.55, piano: true }
   ];
-  var SONGS = { calm: compose(SECTIONS, SCALE, 7), minecraft: compose(M_SECTIONS, SCALE, 21), fresh: compose(FRESH_SECTIONS, SCALE, 31), night: compose(NIGHT_SECTIONS, SCALE, 67), end: compose(END_SECTIONS, SCALE, 103), left: compose(LEFT_SECTIONS, SCALE, 149), horizon: compose(HORIZON_SECTIONS, SCALE, 211), fading: compose(FADING_SECTIONS, SCALE, 283), cherry: compose(CHERRY_SECTIONS, SCALE, 317) };
+  // Original 128 BPM exploration loop: square arpeggios, soft mallet-like
+  // melody and synthesized percussion, all produced without audio samples.
+  var PARKOUR_SECTIONS = [
+    { bars: 16, chords: [C, G, Am, F], layers: "abms", arp: 1, level: 0.7 }
+  ];
+  var SONGS = { calm: compose(SECTIONS, SCALE, 7), minecraft: compose(M_SECTIONS, SCALE, 21), fresh: compose(FRESH_SECTIONS, SCALE, 31), night: compose(NIGHT_SECTIONS, SCALE, 67), end: compose(END_SECTIONS, SCALE, 103), left: compose(LEFT_SECTIONS, SCALE, 149), horizon: compose(HORIZON_SECTIONS, SCALE, 211), fading: compose(FADING_SECTIONS, SCALE, 283), cherry: compose(CHERRY_SECTIONS, SCALE, 317), parkour: compose(PARKOUR_SECTIONS, SCALE, 467) };
   function freq(semi) { return 220 * Math.pow(2, semi / 12); }
   function tone(f, t, len, peak, type, attack, slideTo) {
     var o = ctx.createOscillator(), g = ctx.createGain();
@@ -179,9 +184,18 @@
       if (has("a")) {
         var n = ARPS[sec.arp][i];
         if (n >= 0 && sec.piano) { var pf = freq(bar.root + bar.tones[n]); tone(pf, t, BEAT * 6, 0.12 * lv, "sine", 0.008); tone(pf * 2, t, BEAT * 2.5, 0.02 * lv, "triangle", 0.008); } // a soft piano note that rings out
+        else if (n >= 0 && song === "parkour") tone(freq(bar.root + bar.tones[n]), t, BEAT * 1.6, 0.055 * lv, "square", 0.012);
         else if (n >= 0) tone(freq(bar.root + bar.tones[n]), t, BEAT * 2.4, 0.1 * lv, "triangle");
       }
-      bar.mel.forEach(function (m) { if (m.at === i) tone(freq(m.semi + 12), t, BEAT * m.len * (sec.piano ? 2.6 : 1.3), 0.085 * lv, "sine", sec.piano ? 0.008 : 0.02); });
+      bar.mel.forEach(function (m) { if (m.at === i) {
+        if (song === "parkour") { var mf = freq(m.semi + 12); tone(mf, t, BEAT * 2.2, 0.08 * lv, "triangle", 0.008); tone(mf * 2, t, BEAT * 0.8, 0.018 * lv, "sine", 0.006); }
+        else tone(freq(m.semi + 12), t, BEAT * m.len * (sec.piano ? 2.6 : 1.3), 0.085 * lv, "sine", sec.piano ? 0.008 : 0.02);
+      } });
+      if (song === "parkour") {
+        if (i === 0 || i === 4) tone(120, t, 0.18, 0.11, "sine", 0.005, 45);
+        if (i === 2 || i === 6) { tone(185, t, 0.09, 0.055, "triangle", 0.005, 95); tone(1250, t, 0.045, 0.013, "square", 0.004, 700); }
+        if (i % 2 === 1) tone(2400, t, 0.025, 0.008, "square", 0.003);
+      }
       // Quiet echoes create a little space without loading audio files.
       if (song === "cherry" && has("a")) {
         var en = ARPS[sec.arp][i];

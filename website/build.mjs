@@ -1300,6 +1300,7 @@ write("settings/index.html", page({
       <label class="mtile"><input type="radio" name="song" value="horizon" data-music-song><span><b>Quiet Horizons</b><small>Original gentle piano and ambient pads, 3:36</small></span></label>
       <label class="mtile"><input type="radio" name="song" value="fading" data-music-song><span><b>Fading Lights</b><small>Original sad piano instrumental, 3:48</small></span></label>
       <label class="mtile"><input type="radio" name="song" value="cherry" data-music-song><span><b>Cherry Night</b><small>Original ambient synth loop, 70 BPM</small></span></label>
+      <label class="mtile"><input type="radio" name="song" value="parkour" data-music-song><span><b>Pixel Adventure</b><small>Original chiptune loop, 128 BPM</small></span></label>
     </div>
     <p class="elabel">Player</p>
     <div class="mtiles">

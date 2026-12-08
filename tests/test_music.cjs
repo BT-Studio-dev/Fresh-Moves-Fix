@@ -33,7 +33,7 @@ function createPlayer(saved = {}, unsupported = false, broken = false) {
     createGain(){return new Gain()} createOscillator(){return new Oscillator()}
     resume(){this.state='running'} suspend(){this.state='suspended'}
   }
-  const radios=[...songs, ['cherry']].map(([value])=>({value,checked:false,matches(s){return s==='[data-music-song]'}}));
+  const radios=[...songs, ['cherry'], ['parkour']].map(([value])=>({value,checked:false,matches(s){return s==='[data-music-song]'}}));
   const volumes=[0,1].map(()=>({value:'',attributes:{},matches(s){return s==='[data-music-volume]'},setAttribute(k,v){this.attributes[k]=v}}));
   const outputs=[{textContent:''},{textContent:''}], name={textContent:''}, time={textContent:''}, state={textContent:''}, check={checked:false}, seekControl={value:'0',setAttribute(){},matches(s){return s==='[data-music-seek]'}};
   const mute={textContent:'',attrs:{},setAttribute(k,v){this.attrs[k]=v},closest(s){return s==='[data-music-mute]' ? this : null},matches(){return false}};
@@ -108,6 +108,19 @@ looping.fire('click',looping.mute); assert.equal(looping.gainNodes[0].gain.targe
 looping.choose('calm'); assert.equal(looping.storage['fmf-song'],'calm');
 const restoredCherry=createPlayer({'fmf-song':'cherry','fmf-volume':'61','fmf-music':'on'}); restoredCherry.gesture(); assert(!restoredCherry.context); restoredCherry.play(true); assert.equal(restoredCherry.gainNodes[0].gain.target,.61);
 console.log('PASS Cherry Night: 70 BPM loop, explicit playback, 35% default, pause, seek, mute and saved volume');
+const adventure=createPlayer({'fmf-volume':'42'}); adventure.choose('parkour');
+assert.equal(adventure.name.textContent,'Pixel Adventure'); assert(!adventure.context); adventure.gesture(); assert(!adventure.context);
+adventure.play(true); assert.equal(adventure.gainNodes[0].gain.target,.42); assert(adventure.oscillators.some(o=>o.type==='square'), 'square arpeggios are scheduled');
+assert(adventure.oscillators.some(o=>o.hz===120), 'kick is synthesized');
+const adventureStart=adventure.oscillators[0].started;
+adventure.context.currentTime=adventureStart+30-.25; adventure.tick(200);
+assert(adventure.oscillators.some(o=>o.started>=adventureStart+30-1e-7),'next cycle scheduled ahead');
+adventure.context.currentTime=adventureStart+30.3; adventure.tick(200); adventure.tick(500);
+assert(adventure.check.checked); assert.equal(adventure.storage['fmf-music'],'on'); assert.equal(adventure.time.textContent,'0:00 / 0:30');
+adventure.play(false); assert.equal(adventure.storage['fmf-music'],'off'); adventure.play(true);
+adventure.fire('click',adventure.mute); assert.equal(adventure.gainNodes[0].gain.target,0); adventure.fire('click',adventure.mute); assert.equal(adventure.gainNodes[0].gain.target,.42);
+adventure.choose('cherry'); assert.equal(adventure.storage['fmf-song'],'cherry');
+console.log('PASS Pixel Adventure: 128 BPM, square arpeggios, percussion, seamless scheduling and explicit playback');
 const restored=createPlayer({'fmf-song':'left','fmf-volume':'0'}); restored.choose('left'); restored.play(true); assert.equal(restored.gainNodes[0].gain.target,0,'saved zero volume is restored');
 console.log('PASS saved zero volume');
 const videoMusic = createPlayer(); videoMusic.play(true);
