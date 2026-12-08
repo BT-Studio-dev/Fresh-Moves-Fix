@@ -47,7 +47,7 @@
   panel.innerHTML =
     '<button class="fmf-close" type="button" aria-label="Close settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18"/></svg></button>' +
     '<h2>Quick settings</h2>' +
-    '<div class="fmf-setting-row fmf-option"><span><b>Theme</b><small>Choose your look</small></span><select aria-label="Theme" data-fmf-theme><option value="" disabled hidden>Current theme</option><option value="glass">Glass</option><option value="dark">Dark</option><option value="light">Light</option><option value="oled">OLED</option><option value="minecraft">Minecraft</option><option value="system">System</option></select></div>' +
+    '<div class="fmf-setting-row fmf-option"><span><b>Theme</b><small>Choose your look</small></span><select aria-label="Theme" data-fmf-theme><option value="" disabled hidden>Current theme</option><option value="glass">Glass</option><option value="dark">Dark</option><option value="light">Light</option><option value="oled">OLED</option><option value="minecraft">Minecraft</option><option value="nightsky">Night Sky</option><option value="system">System</option></select></div>' +
     '<label class="fmf-option fmf-switch"><span><b>Glass cards</b><small>Translucent cards and blur</small></span><input type="checkbox" data-fmf-glass-blur></label>' +
     '<div class="fmf-setting-row fmf-option"><span><b>Text size</b><small>Make text easier to read</small></span><select aria-label="Text size" data-fmf-size><option value="normal">Normal</option><option value="large">Large</option></select></div>' +
     '<label class="fmf-option fmf-switch"><span><b>High contrast</b><small>Stronger text and borders</small></span><input type="checkbox" data-fmf-contrast></label>' +
@@ -68,7 +68,7 @@
   if (!savedTheme) {
     try { var themeCookie = document.cookie.match(/(?:^|; )fmf-theme=([a-z]+)/); if (themeCookie) savedTheme = themeCookie[1]; } catch (e) {}
   }
-  themeSelect.value = ["glass","dark","light","oled","minecraft","system"].indexOf(savedTheme) >= 0 ? savedTheme : (["nightsky","livesky"].indexOf(savedTheme) >= 0 ? "" : "dark");
+  themeSelect.value = ["glass","dark","light","oled","minecraft","nightsky","system"].indexOf(savedTheme) >= 0 ? savedTheme : (savedTheme === "livesky" ? "" : "dark");
   var savedSize = saved("fmf-extra-size","normal");
   sizeSelect.value = savedSize === "large" ? "large" : "normal";
   contrast.checked = saved("fmf-extra-contrast","0") === "1";
@@ -104,6 +104,20 @@
     syncGlassBlur();
     try { document.cookie = "fmf-theme=" + themeSelect.value + "; path=/; max-age=31536000; SameSite=Lax"; } catch (e) {}
   });
+  // Keep Sync with system live on every page, including after quick-panel changes.
+  if (window.__fmfSystemThemeMedia && window.__fmfSystemThemeChange) {
+    if (window.__fmfSystemThemeMedia.removeEventListener) window.__fmfSystemThemeMedia.removeEventListener("change", window.__fmfSystemThemeChange);
+    else if (window.__fmfSystemThemeMedia.removeListener) window.__fmfSystemThemeMedia.removeListener(window.__fmfSystemThemeChange);
+  }
+  var themeMedia = window.matchMedia && window.matchMedia("(prefers-color-scheme: light)");
+  var systemThemeChange = function (event) {
+    if (themeSelect.value === "system") root.setAttribute("data-theme", event.matches ? "light" : "dark");
+  };
+  if (themeMedia) {
+    if (themeMedia.addEventListener) themeMedia.addEventListener("change", systemThemeChange);
+    else if (themeMedia.addListener) themeMedia.addListener(systemThemeChange);
+    window.__fmfSystemThemeMedia = themeMedia; window.__fmfSystemThemeChange = systemThemeChange;
+  }
   sizeSelect.addEventListener("change", function () {
     store("fmf-extra-size", sizeSelect.value);
     body.classList.toggle("fmf-reading", sizeSelect.value === "large");
@@ -147,7 +161,7 @@
   window.__fmfSettingsSync = function (event) {
     var target = event.target;
     if (target.matches('input[name="theme"]')) {
-      themeSelect.value = ["glass","dark","light","oled","minecraft","system"].indexOf(target.value) >= 0 ? target.value : "";
+      themeSelect.value = ["glass","dark","light","oled","minecraft","nightsky","system"].indexOf(target.value) >= 0 ? target.value : "";
       if (themeSelect.fmfSyncChoice) themeSelect.fmfSyncChoice();
       syncGlassBlur();
     } else if (target.id === "settings-glass-blur") {

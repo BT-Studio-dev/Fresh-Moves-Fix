@@ -1402,7 +1402,6 @@ write("settings/index.html", page({
     scrollNote.textContent=saved?"Page scrollbar " + value + ". Saved in this browser.":"Page scrollbar " + value + ". Your browser could not save this setting.";
     scrollNote.classList.toggle("bad",!saved); scrollNote.hidden=false;
   });
-  matchMedia("(prefers-color-scheme: light)").addEventListener("change",function(){ if(cur==="system") apply(cur); });
 })()</script>
 <script>(function(){function go(){
   var tabs=document.querySelectorAll(".tab");
